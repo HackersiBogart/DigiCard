@@ -33,7 +33,7 @@ document.addEventListener("DOMContentLoaded", function() {
   /* ----- TYPING EFFECT ----- */
   if (document.querySelector('.typedText')) {
     var typingEffect = new Typed(".typedText", {
-      strings: ["Designer", "Developer", "Videographer", "Composer", "Singer"],
+      strings: ["Solutions Architect", "Solutions Advisor", "ERP Consultant"],
       loop: true,
       typeSpeed: 100,
       backSpeed: 80,
