@@ -520,6 +520,14 @@ h3{
     gap: 20px;
     flex-wrap: wrap;
 }
+.solution-category-link{
+    position: relative;
+    box-sizing: border-box;
+    flex: 1 1 220px;
+    max-width: 260px;
+    width: 100%;
+    padding-inline: 10px;
+}
 .project-box{
     position: relative;
     display: flex;
@@ -668,6 +676,20 @@ textarea{
 .form-button i{
     font-size: 18px;
     rotate: -45deg;
+}
+.form-button>.btn:disabled{
+    opacity: 0.65;
+    cursor: wait;
+}
+.form-status{
+    min-height: 1.5em;
+    color: var(--text-color-second);
+}
+.form-status[data-state="success"]{
+    color: #17663A;
+}
+.form-status[data-state="error"]{
+    color: #B42318;
 }
 
 /* ----- FOOTER BOX ----- */
