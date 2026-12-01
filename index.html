@@ -1,273 +1,796 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <!-- --------- UNICONS ---------- -->
-    <link rel="stylesheet" href="https://unicons.iconscout.com/release/v4.0.8/css/line.css">
+    <meta name="theme-color" content="#100D7C">
+    <meta name="description" content="Connect with Ar-Jay De La Fuente, Solutions Advisor at Xceler8. Discover SAP Business One, business management and technology solutions.">
 
-    <!-- --------- CSS ---------- -->
+    <title>Ar-Jay De La Fuente | Solutions Advisor</title>
+
+    <!-- UNICONS -->
+    <link rel="stylesheet"
+        href="https://unicons.iconscout.com/release/v4.0.8/css/line.css">
+
+    <!-- GOOGLE FONTS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <!-- --------- FAVICON ---------- -->
-    <link rel="shortcut icon" href="assets/images/favicon.png" type="image/x-icon">
-
-    <title>De La Fuente | E-Portfolio</title>
+    <!-- FAVICON -->
+    <link rel="shortcut icon"
+        href="assets/images/favicon.png"
+        type="image/x-icon">
 </head>
+
 <body>
-   <div class="container">
-    <!-- --------------- HEADER --------------- -->
-      <nav id="header">
+
+<div class="container">
+
+    <!-- =====================================
+         NAVIGATION
+    ====================================== -->
+
+    <nav id="header">
+
         <div class="nav-logo">
-             <a href="https://www.xceler8inc.com/" class="nav-link"><img src="assets/images/logo.jpg" alt="logo"></a>
+            <a href="https://www.xceler8inc.com/" target="_blank" rel="noopener noreferrer">
+                <img src="assets/images/logo.jpg" alt="Xceler8 Logo">
+            </a>
         </div>
+
         <div class="nav-menu" id="myNavMenu">
+
             <ul class="nav_menu_list">
+
                 <li class="nav_list">
                     <a href="#home" class="nav-link active-link">Home</a>
-                    <div class="circle"></div>
                 </li>
+
                 <li class="nav_list">
                     <a href="#about" class="nav-link">About</a>
-                    <div class="circle"></div>
                 </li>
+
                 <li class="nav_list">
                     <a href="#projects" class="nav-link">Solutions</a>
-                    <div class="circle"></div>
                 </li>
+
                 <li class="nav_list">
                     <a href="#contact" class="nav-link">Contact</a>
-                    <div class="circle"></div>
                 </li>
+
             </ul>
+
         </div>
 
-
-</div>
         <div class="nav-menu-btn">
-            <i class="uil uil-bars" onclick="myMenuFunction()"></i>
+            <button
+                type="button"
+                id="menu-toggle"
+                aria-label="Open navigation menu"
+                aria-expanded="false"
+                aria-controls="myNavMenu">
+
+                <i class="uil uil-bars"></i>
+
+            </button>
         </div>
-      </nav>
+
+    </nav>
 
 
-    <!-- -------------- MAIN ---------------- -->
+    <!-- =====================================
+         MAIN CONTENT
+    ====================================== -->
+
     <main class="wrapper">
-       <!-- -------------- FEATURED BOX ---------------- -->
-       <section class="featured-box" id="home">
-          <div class="featured-text">
-            <div class="featured-text-card">
-                <span>Ar-Jay De La Fuente</span>
+
+        <!-- =================================
+             HERO SECTION
+        ================================== -->
+
+        <section class="featured-box" id="home">
+
+            <div class="featured-text">
+
+                <div class="featured-text-card">
+                    <span>
+                        <i class="uil uil-check-circle"></i>
+                        SOLUTIONS ADVISOR | XCELER8
+                    </span>
+                </div>
+
+                <div class="featured-name">
+
+                    <p>Hello, I'm</p>
+
+                    <h1>Ar-Jay<br>De La Fuente<span>.</span></h1>
+
+                    <div class="featured-position">
+                        <span class="typedText"></span>
+                    </div>
+
+                </div>
+
+                <div class="featured-text-info">
+
+                    <p>
+                        A Solutions Advisor with a passion for understanding
+                        business needs and delivering effective technology
+                        solutions that improve business processes and drive growth.
+                    </p>
+
+                </div>
+
+                <!-- HERO ACTIONS -->
+
+                <div class="featured-text-btn">
+
+                    <a href="#contact" class="btn primary-btn">
+                        Let's Connect
+                        <i class="uil uil-arrow-up-right"></i>
+                    </a>
+
+                    <button type="button" class="btn secondary-btn" id="save-contact">
+                        <i class="uil uil-user-plus"></i>
+                        Save My Contact
+                    </button>
+
+                </div>
+
+                <!-- SOCIAL / CONTACT ICONS -->
+
+                <div class="social_icons">
+
+                    <a href="tel:+639083054451"
+                       class="icon"
+                       aria-label="Call Ar-Jay">
+                        <i class="uil uil-phone"></i>
+                    </a>
+
+                    <a href="mailto:arjay.delafuente@xceler8inc.com"
+                       class="icon"
+                       aria-label="Email Ar-Jay">
+                        <i class="uil uil-envelope"></i>
+                    </a>
+
+                    <!-- LinkedIn URL -->
+                    <a href="https://www.linkedin.com/in/ar-jay-de-la-fuente-511187221/"
+                       class="icon social-placeholder"
+                       aria-label="LinkedIn"
+                       hidden>
+                        <i class="uil uil-linkedin-alt"></i>
+                    </a>
+
+                </div>
+
             </div>
-            <div class="featured-name">
-                <p> <span class="typedText"></span></p>
+
+
+            <!-- IMAGE -->
+
+            <div class="featured-image">
+
+                <div class="image">
+
+                    <img
+                        src="assets/images/profile_pic.jpg"
+                        alt="Professional portrait of Ar-Jay De La Fuente">
+
+                </div>
+
+                <div class="image-decoration"></div>
+
+                <div class="profile-label">
+
+                    <div class="profile-label-icon">
+                        <i class="uil uil-check"></i>
+                    </div>
+
+                    <div>
+                        <strong>Solutions Advisor</strong>
+                        <span>At Xceler8</span>
+                    </div>
+
+                </div>
+
             </div>
-            <div class="featured-text-info">
-                <p>A Solutions Advisor with a passion for understanding business 
-                    needs and delivering effective technology solutions that improve business processes and drive growth.
-                </p>
-            </div>
-            <div class="social_icons">
-                <a href="tel:09083054451" class="icon" aria-label="Call 09083054451"><i class="uil uil-phone" aria-hidden="true"></i></a>
-                <div class="icon"><i class="uil uil-envelope"></i></div>
-                <div class="icon"><i class="uil uil-instagram"></i></div>
-                <div class="icon"><i class="uil uil-linkedin-alt"></i></div>
-                <div class="icon"><i class="uil uil-dribbble"></i></div>
-                <div class="icon"><i class="uil uil-github-alt"></i></div>
-            </div>
-          </div>
-          <div class="featured-image">
-            <div class="image">
-                <img src="assets/images/profile_pic.jpg" alt="avatar">
-            </div>
-          </div>
-          <div class="scroll-icon-box">
+
+
+            <!-- SCROLL INDICATOR -->
+
             <a href="#about" class="scroll-btn">
-                <i class="uil uil-mouse-alt"></i>
-                <p>Scroll Down</p>
+                <span>Discover More</span>
+                <i class="uil uil-arrow-down"></i>
             </a>
-          </div>
 
-       </section>
-       <!-- -------------- ABOUT BOX ---------------- -->
-       
+        </section>
 
-<section class="section" id="about">
-    <div class="top-header">
-        <h1>About Me</h1>
-    </div>
 
-    <div class="row">
-        <!-- Left Column: Introduction -->
-        <div class="col">
-            <div class="about-info">
-                <h3>My Introduction</h3>
+        <!-- =================================
+             ABOUT SECTION
+        ================================== -->
+
+        <section class="section" id="about">
+
+            <div class="top-header">
+
+                <span class="section-label">GET TO KNOW ME</span>
+
+                <h2>About Me</h2>
+
                 <p>
-                    I help businesses discover how the right ERP solution can
-                    simplify their operations, improve business visibility,
-                    and support better decision-making.
-
-                    As a Solutions Advisor specializing in SAP Business One,
-                    I work with businesses to understand their processes,
-                    identify operational challenges, and demonstrate solutions
-                    aligned with their needs. My goal is to help organizations
-                    make informed decisions when choosing technology to
-                    support their growth.
+                    Helping businesses understand their needs and discover
+                    technology solutions that make a difference.
                 </p>
-            </div>
-        </div>
 
-        <!-- Right Column: Client-Focused Information -->
-        <div class="col">
-
-            <div class="skills-box">
-                <div class="skills-header">
-                    <h3>What I Can Help With</h3>
-                </div>
-                <div class="skills-list">
-                    <span>Understanding Business Requirements</span>
-                    <span>Identifying Operational Challenges</span>
-                    <span>ERP Solution Recommendations</span>
-                    <span>Business Process Improvement</span>
-                    <span>SAP Business One Demonstrations</span>
-                </div>
             </div>
 
-            <div class="skills-box">
-                <div class="skills-header">
-                    <h3>Business Areas</h3>
-                </div>
-                <div class="skills-list">
-                    <span>Financial Management</span>
-                    <span>Sales & Accounts Receivable</span>
-                    <span>Purchasing & Accounts Payable</span>
-                    <span>Inventory Management</span>
-                    <span>Production & MRP</span>
-                    <span>Banking</span>
-                    <span>Fixed Assets</span>
-                    <span>Business Partner Management</span>
-                </div>
-            </div>
 
-            <div class="skills-box">
-                <div class="skills-header">
-                    <h3>How I Work With Clients</h3>
-                </div>
-                <div class="skills-list">
-                    <span>Business Needs Assessment</span>
-                    <span>Process Discussions</span>
-                    <span>Solution Presentation</span>
-                    <span>System Walkthroughs</span>
-                    <span>ERP Consultation</span>
-                </div>
-            </div>
+            <div class="row">
 
-        </div>
-    </div>
-</section>
+                <!-- INTRODUCTION -->
 
+                <div class="col">
 
+                    <div class="about-info">
 
-       <!-- -------------- PROJECT BOX ---------------- -->
+                        <div class="about-icon">
+                            <i class="uil uil-user-circle"></i>
+                        </div>
 
-       <section class="section" id="projects">
-          <div class="top-header">
-              <h1>Solutions</h1>
-          </div>
-          <div class="project-container">         
-            <!-- <a href="webdev.html"><button class="button-86" role="button">Web Development</button></a>
-            <a href="appdev.html"><button class="button-86" role="button">Application Development</button></a> -->
-            <a href="business_management.html" class="solution-category-link button-86">Business Management</a>
-            <a href="homegrown_solutions.html" class="solution-category-link button-86">Home-Grown Solutions</a>
-            <a href="cloud_technology_solutions.html" class="solution-category-link button-86">Cloud &amp; Technology Solutions</a>
-          </div>
-       </section>
+                        <h3>My Introduction</h3>
 
-       <!-- -------------- CONTACT BOX ---------------- -->
+                        <p>
+                            I help businesses discover how the right ERP
+                            solution can simplify their operations, improve
+                            business visibility, and support better
+                            decision-making.
 
-       <section class="section" id="contact">
-          <div class="top-header">
-            <h1>Let's Talk Business Solutions</h1>
-            <span>Looking to improve your business operations? Let's explore how SAP Business One can support your business needs.</span>
-          </div>
-          <div class="row">
-              <div class="col">
-                <div class="contact-info">
-                    <h2>Find Me <i class="uil uil-corner-right-down"></i></h2>
-                    <p><i class="uil uil-envelope"></i> Email: arjay.delafuente@xceler8inc.com</p>
-                    <p><i class="uil uil-phone"></i> Mobile Number: +63 908 305 4451</p>
-                </div>
-            </div> 
-              <div class="col">
-                <form class="form-control" id="contact-form" action="https://api.web3forms.com/submit" method="POST">
-                    <input type="hidden" name="access_key" value="ae927ef1-d5ae-4211-9cee-8ae9017b0511">
-                    <input type="hidden" name="subject" value="New message from the portfolio">
-                    <input type="hidden" name="from_name" value="Ar-Jay Portfolio">
-                    <input type="checkbox" name="botcheck" style="display: none;">
-                    <div class="form-inputs">
-                        <input type="text" class="input-field" name="name" placeholder="Name" aria-label="Name" autocomplete="name" maxlength="120" required>
-                        <input type="email" class="input-field" name="email" placeholder="Email" aria-label="Email" autocomplete="email" maxlength="254" required>
+                            <br><br>
+
+                            As a Solutions Advisor specializing in SAP
+                            Business One, I work with businesses to
+                            understand their processes, identify operational
+                            challenges, and demonstrate solutions aligned
+                            with their needs.
+
+                            <br><br>
+
+                            My goal is to help organizations make informed
+                            decisions when choosing technology to support
+                            their growth.
+                        </p>
+
                     </div>
-                    <div class="text-area">
-                        <textarea name="message" placeholder="Message" aria-label="Message" maxlength="5000" required></textarea>
+
+                </div>
+
+
+                <!-- BUSINESS EXPERTISE -->
+
+                <div class="col expertise-column">
+
+
+                    <!-- WHAT I CAN HELP WITH -->
+
+                    <div class="skills-box">
+
+                        <div class="skills-header">
+                            <div class="skills-icon">
+                                <i class="uil uil-lightbulb-alt"></i>
+                            </div>
+
+                            <h3>What I Can Help With</h3>
+                        </div>
+
+                        <div class="skills-list">
+
+                            <span>Understanding Business Requirements</span>
+
+                            <span>Identifying Operational Challenges</span>
+
+                            <span>ERP Solution Recommendations</span>
+
+                            <span>Business Process Improvement</span>
+
+                            <span>SAP Business One Demonstrations</span>
+
+                        </div>
+
                     </div>
-                    <div class="form-button">
-                        <button class="btn" type="submit">Send <i class="uil uil-message"></i></button>
+
+
+                    <!-- BUSINESS AREAS -->
+
+                    <div class="skills-box">
+
+                        <div class="skills-header">
+                            <div class="skills-icon">
+                                <i class="uil uil-chart-line"></i>
+                            </div>
+
+                            <h3>Business Areas</h3>
+                        </div>
+
+                        <div class="skills-list">
+
+                            <span>Financial Management</span>
+
+                            <span>Sales & Accounts Receivable</span>
+
+                            <span>Purchasing & Accounts Payable</span>
+
+                            <span>Inventory Management</span>
+
+                            <span>Production & MRP</span>
+
+                            <span>Banking</span>
+
+                            <span>Fixed Assets</span>
+
+                            <span>Business Partner Management</span>
+
+                        </div>
+
                     </div>
-                    <p class="form-status" id="contact-form-status" role="status" aria-live="polite"></p>
-                </form>
-             </div> 
-          </div>
-       </section>
+
+
+                    <!-- CLIENT APPROACH -->
+
+                    <div class="skills-box">
+
+                        <div class="skills-header">
+                            <div class="skills-icon">
+                                <i class="uil uil-handshake"></i>
+                            </div>
+
+                            <h3>How I Work With Clients</h3>
+                        </div>
+
+                        <div class="skills-list">
+
+                            <span>Business Needs Assessment</span>
+
+                            <span>Process Discussions</span>
+
+                            <span>Solution Presentation</span>
+
+                            <span>System Walkthroughs</span>
+
+                            <span>ERP Consultation</span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             SOLUTIONS SECTION
+        ================================== -->
+
+        <section class="section" id="projects">
+
+            <div class="top-header">
+
+                <span class="section-label">WHAT WE OFFER</span>
+
+                <h2>Explore Our Solutions</h2>
+
+                <p>
+                    Discover technology and business solutions designed
+                    to help organizations improve their operations,
+                    streamline processes, and achieve sustainable growth.
+                </p>
+
+            </div>
+
+
+            <div class="project-container">
+
+
+                <!-- BUSINESS MANAGEMENT -->
+
+                <a href="business_management.html"
+                   class="solution-category-link">
+
+                    <div class="solution-icon">
+                        <i class="uil uil-building"></i>
+                    </div>
+
+                    <div class="solution-content">
+
+                        <span class="solution-number">01</span>
+
+                        <h3>Business Management</h3>
+
+                        <p>
+                            Explore solutions that help businesses manage
+                            operations, resources, and processes more effectively.
+                        </p>
+
+                        <span class="solution-link">
+                            Explore Solution
+                            <i class="uil uil-arrow-up-right"></i>
+                        </span>
+
+                    </div>
+
+                </a>
+
+
+                <!-- HOME-GROWN SOLUTIONS -->
+
+                <a href="homegrown_solutions.html"
+                   class="solution-category-link">
+
+                    <div class="solution-icon">
+                        <i class="uil uil-apps"></i>
+                    </div>
+
+                    <div class="solution-content">
+
+                        <span class="solution-number">02</span>
+
+                        <h3>Home-Grown Solutions</h3>
+
+                        <p>
+                            Discover tailored applications and solutions
+                            designed to address specific business requirements.
+                        </p>
+
+                        <span class="solution-link">
+                            Explore Solution
+                            <i class="uil uil-arrow-up-right"></i>
+                        </span>
+
+                    </div>
+
+                </a>
+
+
+                <!-- CLOUD AND TECHNOLOGY -->
+
+                <a href="cloud_technology_solutions.html"
+                   class="solution-category-link">
+
+                    <div class="solution-icon">
+                        <i class="uil uil-cloud-computing"></i>
+                    </div>
+
+                    <div class="solution-content">
+
+                        <span class="solution-number">03</span>
+
+                        <h3>Cloud & Technology Solutions</h3>
+
+                        <p>
+                            Learn about technology solutions that support
+                            business connectivity, efficiency, and growth.
+                        </p>
+
+                        <span class="solution-link">
+                            Explore Solution
+                            <i class="uil uil-arrow-up-right"></i>
+                        </span>
+
+                    </div>
+
+                </a>
+
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             CONTACT SECTION
+        ================================== -->
+
+        <section class="section" id="contact">
+
+            <div class="top-header">
+
+                <span class="section-label">LET'S CONNECT</span>
+
+                <h2>Let's Talk Business Solutions</h2>
+
+                <p>
+                    Looking to improve your business operations?
+                    Let's explore how SAP Business One can support
+                    your business needs.
+                </p>
+
+            </div>
+
+
+            <div class="row contact-row">
+
+
+                <!-- CONTACT INFORMATION -->
+
+                <div class="col">
+
+                    <div class="contact-info">
+
+                        <div class="contact-heading">
+
+                            <span class="contact-label">
+                                GET IN TOUCH
+                            </span>
+
+                            <h3>I'd Be Happy to Connect With You.</h3>
+
+                            <p>
+                                Have questions or want to explore
+                                possible business solutions?
+                                Feel free to reach out.
+                            </p>
+
+                        </div>
+
+
+                        <a href="mailto:arjay.delafuente@xceler8inc.com"
+                           class="contact-item">
+
+                            <div class="contact-item-icon">
+                                <i class="uil uil-envelope"></i>
+                            </div>
+
+                            <div>
+                                <span>Email Address</span>
+                                <strong>arjay.delafuente@xceler8inc.com</strong>
+                            </div>
+
+                            <i class="uil uil-arrow-up-right contact-arrow"></i>
+
+                        </a>
+
+
+                        <a href="tel:+639083054451"
+                           class="contact-item">
+
+                            <div class="contact-item-icon">
+                                <i class="uil uil-phone"></i>
+                            </div>
+
+                            <div>
+                                <span>Mobile Number</span>
+                                <strong>+63 908 305 4451</strong>
+                            </div>
+
+                            <i class="uil uil-arrow-up-right contact-arrow"></i>
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+
+                <!-- CONTACT FORM -->
+
+                <div class="col">
+
+                    <form
+                        class="form-control"
+                        id="contact-form"
+                        action="https://api.web3forms.com/submit"
+                        method="POST">
+
+                        <div class="form-heading">
+                            <h3>Send Me a Message</h3>
+
+                            <p>
+                                Fill out the form below and I'll get back to you.
+                            </p>
+                        </div>
+
+
+                        <input
+                            type="hidden"
+                            name="access_key"
+                            value="ae927ef1-d5ae-4211-9cee-8ae9017b0511">
+
+                        <input
+                            type="hidden"
+                            name="subject"
+                            value="New message from Ar-Jay's Digital Business Card">
+
+                        <input
+                            type="hidden"
+                            name="from_name"
+                            value="Ar-Jay Digital Business Card">
+
+                        <input
+                            type="checkbox"
+                            name="botcheck"
+                            class="hidden-botcheck"
+                            tabindex="-1"
+                            autocomplete="off">
+
+
+                        <div class="form-inputs">
+
+                            <input
+                                type="text"
+                                class="input-field"
+                                name="name"
+                                placeholder="Your Name"
+                                aria-label="Your Name"
+                                autocomplete="name"
+                                maxlength="120"
+                                required>
+
+                            <input
+                                type="email"
+                                class="input-field"
+                                name="email"
+                                placeholder="Your Email"
+                                aria-label="Your Email"
+                                autocomplete="email"
+                                maxlength="254"
+                                required>
+
+                        </div>
+
+
+                        <input
+                            type="text"
+                            class="input-field subject-field"
+                            name="company"
+                            placeholder="Company Name (Optional)"
+                            aria-label="Company Name"
+                            autocomplete="organization"
+                            maxlength="150">
+
+
+                        <textarea
+                            name="message"
+                            placeholder="Tell me how I can help you..."
+                            aria-label="Your Message"
+                            maxlength="5000"
+                            required></textarea>
+
+
+                        <div class="form-button">
+
+                            <button class="btn primary-btn" type="submit">
+
+                                Send Message
+
+                                <i class="uil uil-message"></i>
+
+                            </button>
+
+                        </div>
+
+
+                        <p
+                            class="form-status"
+                            id="contact-form-status"
+                            role="status"
+                            aria-live="polite"></p>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </section>
 
     </main>
 
 
-    <!-- --------------- FOOTER --------------- -->
+    <!-- =====================================
+         FOOTER
+    ====================================== -->
+
     <footer>
-        <div class="top-footer">
-            <p>Ar-jay De La Fuente .</p>
+
+        <div class="footer-main">
+
+            <div class="top-footer">
+
+                <h3>Ar-Jay De La Fuente<span>.</span></h3>
+
+                <p>Solutions Advisor | Xceler8</p>
+
+            </div>
+
+
+            <div class="middle-footer">
+
+                <ul class="footer-menu">
+
+                    <li class="footer_menu_list">
+                        <a href="#home">Home</a>
+                    </li>
+
+                    <li class="footer_menu_list">
+                        <a href="#about">About</a>
+                    </li>
+
+                    <li class="footer_menu_list">
+                        <a href="#projects">Solutions</a>
+                    </li>
+
+                    <li class="footer_menu_list">
+                        <a href="#contact">Contact</a>
+                    </li>
+
+                </ul>
+
+            </div>
+
+
+            <div class="footer-social-icons">
+
+                <a href="tel:+639083054451"
+                   class="icon"
+                   aria-label="Call">
+                    <i class="uil uil-phone"></i>
+                </a>
+
+                <a href="mailto:arjay.delafuente@xceler8inc.com"
+                   class="icon"
+                   aria-label="Email">
+                    <i class="uil uil-envelope"></i>
+                </a>
+
+            </div>
+
         </div>
-        <div class="middle-footer">
-            <ul class="footer-menu">
-                <li class="footer_menu_list">
-                    <a href="#home">Home</a>
-                </li>
-                <li class="footer_menu_list">
-                    <a href="#about">About</a>
-                </li>
-                <li class="footer_menu_list">
-                    <a href="#projects">Solutions</a>
-                </li>
-                <li class="footer_menu_list">
-                    <a href="#contact">Contact</a>
-                </li>
-            </ul>
-        </div>
-        <div class="footer-social-icons">
-            <div class="icon"><i class="uil uil-instagram"></i></div>
-            <div class="icon"><i class="uil uil-linkedin-alt"></i></div>
-            <div class="icon"><i class="uil uil-dribbble"></i></div>
-            <div class="icon"><i class="uil uil-github-alt"></i></div>
-        </div>
+
+
         <div class="bottom-footer">
-            <p>Copyright &copy; <a href="#home" style="text-decoration: none;">Ar-Jay De La Fuente</a> - All rights reserved</p>
+
+            <p>
+                Copyright &copy; <span id="current-year"></span>
+                <a href="#home">Ar-Jay De La Fuente</a>.
+                All rights reserved.
+            </p>
+
+            <a href="https://www.xceler8inc.com/"
+               target="_blank"
+               rel="noopener noreferrer">
+                Xceler8 Inc.
+            </a>
+
         </div>
+
     </footer>
 
-    </div>
+</div>
 
 
+<!-- =====================================
+     JAVASCRIPT LIBRARIES
+====================================== -->
 
+<script src="https://unpkg.com/typed.js@2.0.16/dist/typed.umd.js"></script>
 
-    <!-- ----- TYPING JS Link ----- -->
-    <script src="https://unpkg.com/typed.js@2.0.16/dist/typed.umd.js"></script>
+<script src="https://unpkg.com/scrollreveal"></script>
 
-       <!-- ----- SCROLL REVEAL JS Link----- -->
-    <script src="https://unpkg.com/scrollreveal"></script>
+<!-- MAIN JS -->
+<script src="assets/js/main.js"></script>
 
-    <!-- ----- MAIN JS ----- -->
-    <script src="assets/js/main.js"></script>
-    <script src="assets/js/contact-form.js"></script>
+<!-- CONTACT FORM JS -->
+<script src="assets/js/contact-form.js"></script>
+
 </body>
 </html>

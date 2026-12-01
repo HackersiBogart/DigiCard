@@ -1,108 +1,320 @@
-document.addEventListener("DOMContentLoaded", function() {
-  /* ----- NAVIGATION BAR FUNCTION ----- */
-  function myMenuFunction() {
-    var menuBtn = document.getElementById("myNavMenu");
-    if (!menuBtn) return;
-    if (menuBtn.className === "nav-menu") {
-      menuBtn.className += " responsive";
-    } else {
-      menuBtn.className = "nav-menu";
-    }
-  }
 
-  /* ----- ADD SHADOW ON NAVIGATION BAR WHILE SCROLLING ----- */
-  window.onscroll = function () {
-    headerShadow();
-    scrollActive();
-  };
+document.addEventListener("DOMContentLoaded", function () {
 
-  function headerShadow() {
-    const navHeader = document.getElementById("header");
-    if (!navHeader) return;
-    if (document.body.scrollTop > 50 || document.documentElement.scrollTop > 50) {
-      navHeader.style.boxShadow = "0 1px 6px rgba(0, 0, 0, 0.1)";
-      navHeader.style.height = "70px";
-      navHeader.style.lineHeight = "70px";
-    } else {
-      navHeader.style.boxShadow = "none";
-      navHeader.style.height = "90px";
-      navHeader.style.lineHeight = "90px";
-    }
-  }
+// mobile navigation (impt)
 
-  /* ----- TYPING EFFECT ----- */
-  if (document.querySelector('.typedText')) {
-    var typingEffect = new Typed(".typedText", {
-      strings: ["Solutions Architect", "Solutions Advisor", "ERP Consultant"],
-      loop: true,
-      typeSpeed: 100,
-      backSpeed: 80,
-      backDelay: 2000,
-    });
-  }
+  const menu = document.getElementById("myNavMenu");
+  const menuToggle = document.getElementById("menu-toggle");
 
-  /* ----- SCROLL REVEAL ANIMATION ----- */
-  if (typeof ScrollReveal !== "undefined") {
-    const sr = ScrollReveal({
-      origin: "top",
-      distance: "80px",
-      duration: 2000,
-      reset: true,
-    });
+  if (menu && menuToggle) {
 
-    sr.reveal(".featured-text-card", {});
-    sr.reveal(".featured-name", { delay: 100 });
-    sr.reveal(".featured-text-info", { delay: 200 });
-    sr.reveal(".featured-text-btn", { delay: 200 });
-    sr.reveal(".social_icons", { delay: 200 });
-    sr.reveal(".featured-image", { delay: 300 });
-    sr.reveal(".project-container", { delay: 100 });
-    sr.reveal(".project-box", { interval: 200 });
-    sr.reveal(".top-header", {});
-    sr.reveal(".viewer-header", { delay: 100 });
+    menuToggle.addEventListener("click", function () {
 
-    const srLeft = ScrollReveal({
-      origin: "left",
-      distance: "80px",
-      duration: 2000,
-      reset: true,
-    });
-    srLeft.reveal(".about-info", { delay: 100 });
-    srLeft.reveal(".contact-info", { delay: 100 });
+      const isOpen = menu.classList.toggle("responsive");
 
-    const srRight = ScrollReveal({
-      origin: "right",
-      distance: "80px",
-      duration: 2000,
-      reset: true,
-    });
-    srRight.reveal(".skills-box", { delay: 100 });
-    srRight.reveal(".form-control", { delay: 100 });
-  }
+      menuToggle.setAttribute("aria-expanded", isOpen);
 
-  /* ----- ACTIVE LINK ON SCROLL ----- */
-  const sections = document.querySelectorAll("section[id]");
-
-  function scrollActive() {
-    const scrollY = window.pageYOffset;
-
-    sections.forEach((current) => {
-      const sectionHeight = current.offsetHeight;
-      const sectionTop = current.offsetTop - 50;
-      const sectionId = current.getAttribute("id");
-
-      const link = document.querySelector(
-        ".nav-menu a[href*=" + sectionId + "]"
+      menuToggle.setAttribute(
+        "aria-label",
+        isOpen ? "Close navigation menu" : "Open navigation menu"
       );
 
-      if (scrollY > sectionTop && scrollY <= sectionTop + sectionHeight) {
-        link.classList.add("active-link");
-      } else {
-        link.classList.remove("active-link");
-      }
+      menuToggle.innerHTML = isOpen
+        ? '<i class="uil uil-times"></i>'
+        : '<i class="uil uil-bars"></i>';
+
     });
+
+    // Close menu after clicking a navigation link
+
+    menu.querySelectorAll("a").forEach(function (link) {
+
+      link.addEventListener("click", function () {
+
+        menu.classList.remove("responsive");
+
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-label", "Open navigation menu");
+
+        menuToggle.innerHTML =
+          '<i class="uil uil-bars"></i>';
+
+      });
+
+    });
+
+    // Close menu with Escape key
+
+    document.addEventListener("keydown", function (event) {
+
+      if (event.key === "Escape") {
+
+        menu.classList.remove("responsive");
+
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-label", "Open navigation menu");
+
+        menuToggle.innerHTML =
+          '<i class="uil uil-bars"></i>';
+
+      }
+
+    });
+
   }
 
-  /* ----- MENU TOGGLE BUTTON ----- */
-  document.getElementById("menu-toggle").addEventListener("click", myMenuFunction);
+
+// navbar scroll effect
+
+  const header = document.getElementById("header");
+
+  function headerShadow() {
+
+    if (!header) return;
+
+    header.classList.toggle(
+      "scrolled",
+      window.scrollY > 30
+    );
+
+  }
+
+  window.addEventListener("scroll", headerShadow, {
+    passive: true
+  });
+
+  headerShadow();
+
+
+// typing effect
+
+  const typedElement = document.querySelector(".typedText");
+
+  if (typedElement && typeof Typed !== "undefined") {
+
+    new Typed(".typedText", {
+
+      strings: [
+        "Solutions Architect",
+        "Solutions Advisor",
+        "ERP Consultant"
+      ],
+
+      loop: true,
+
+      typeSpeed: 65,
+
+      backSpeed: 40,
+
+      backDelay: 2000,
+
+      smartBackspace: true
+
+    });
+
+  }
+
+
+  // navigations
+
+  const sections = document.querySelectorAll("section[id]");
+
+  const navLinks = document.querySelectorAll(
+    '.nav-menu a[href^="#"]'
+  );
+
+  function scrollActive() {
+
+    let currentSection = "";
+
+    sections.forEach(function (section) {
+
+      const sectionTop = section.offsetTop - 160;
+
+      const sectionBottom =
+        sectionTop + section.offsetHeight;
+
+      if (
+        window.scrollY >= sectionTop &&
+        window.scrollY < sectionBottom
+      ) {
+
+        currentSection = section.id;
+
+      }
+
+    });
+
+    navLinks.forEach(function (link) {
+
+      const target = link.getAttribute("href");
+
+      link.classList.toggle(
+        "active-link",
+        target === "#" + currentSection
+      );
+
+    });
+
+  }
+
+  window.addEventListener("scroll", scrollActive, {
+    passive: true
+  });
+
+  scrollActive();
+
+
+// scroll reveal animation
+
+  const reduceMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+
+  if (
+    typeof ScrollReveal !== "undefined" &&
+    !reduceMotion
+  ) {
+
+    const sr = ScrollReveal({
+
+      origin: "bottom",
+
+      distance: "25px",
+
+      duration: 800,
+
+      delay: 80,
+
+      easing: "ease-out",
+
+      reset: false,
+
+      opacity: 0,
+
+      viewFactor: 0.12
+
+    });
+
+    sr.reveal(".featured-text", {});
+
+    sr.reveal(".featured-image", {
+      delay: 150
+    });
+
+    sr.reveal(".top-header", {});
+
+    sr.reveal(".about-info", {
+      delay: 100
+    });
+
+    sr.reveal(".skills-box", {
+      interval: 100
+    });
+
+    sr.reveal(".solution-category-link", {
+      interval: 150
+    });
+
+    sr.reveal(".contact-info", {});
+
+    sr.reveal(".form-control", {
+      delay: 150
+    });
+
+  }
+
+
+
+// save contact/VCARD
+
+  const saveContactButton =
+    document.getElementById("save-contact");
+
+  if (saveContactButton) {
+
+    saveContactButton.addEventListener("click", function (event) {
+
+      event.preventDefault();
+
+      const vCard = [
+        "BEGIN:VCARD",
+        "VERSION:3.0",
+        "N:De La Fuente;Ar-Jay;;;",
+        "FN:Ar-Jay De La Fuente",
+        "ORG:Xceler8 Inc.",
+        "TITLE:Solutions Advisor",
+        "TEL;TYPE=CELL:+639083054451",
+        "EMAIL;TYPE=WORK:arjay.delafuente@xceler8inc.com",
+        "URL:https://www.xceler8inc.com/",
+        "NOTE:Solutions Advisor specializing in SAP Business One.",
+        "END:VCARD"
+      ].join("\r\n") + "\r\n";
+
+      const blob = new Blob(
+        [vCard],
+        { type: "text/vcard;charset=utf-8" }
+      );
+
+      const fileURL = URL.createObjectURL(blob);
+
+      // Detect iOS devices, including Chrome on iPhone
+      const isIOS =
+        /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" &&
+          navigator.maxTouchPoints > 1);
+
+      if (isIOS) {
+
+        // Open a new tab immediately within the user click
+        const newTab = window.open("about:blank", "_blank");
+
+        if (newTab) {
+          newTab.location.href = fileURL;
+        } else {
+          // Fallback if the browser blocks the new tab
+          const link = document.createElement("a");
+          link.href = fileURL;
+          link.target = "_blank";
+          link.rel = "noopener";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+        }
+
+      } else {
+
+        // Standard download for Android and desktop
+        const downloadLink = document.createElement("a");
+
+        downloadLink.href = fileURL;
+        downloadLink.download = "Ar-Jay-De-La-Fuente.vcf";
+
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        downloadLink.remove();
+
+      }
+
+      // Give the browser time to open or download the file
+      setTimeout(function () {
+        URL.revokeObjectURL(fileURL);
+      }, 60000);
+
+    });
+
+  }
+
+
+
+// footer
+
+  const yearElement = document.getElementById("current-year");
+
+  if (yearElement) {
+
+    yearElement.textContent = new Date().getFullYear();
+
+  }
+
 });
