@@ -2023,7 +2023,245 @@ footer {
     .featured-name h1 {
         font-size: 35px;
     }
+}
 
+/* Public content managed from the profile editor */
+.profile-extras[hidden] {
+    display: none !important;
+}
+
+.profile-extras h3 {
+    margin: 35px 0 15px;
+    color: var(--first-color);
+    font-family: var(--font-heading);
+    font-size: 22px;
+}
+
+.profile-public-details {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.profile-public-details h3 {
+    width: 100%;
+}
+
+.profile-public-details p,
+.profile-public-link {
+    margin: 0;
+    padding: 10px 15px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: white;
+    color: var(--text-color-second);
+    font-size: 12px;
+}
+
+.profile-public-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--first-color);
+    font-weight: 600;
+}
+
+.profile-public-gallery-grid,
+.profile-public-link-grid,
+.profile-public-video-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+}
+
+.profile-public-photo,
+.profile-public-link-card,
+.profile-public-video {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-medium);
+    background: white;
+    box-shadow: 0 8px 24px var(--first-shadow-color);
+}
+
+.profile-public-photo img {
+    width: 100%;
+    height: 210px;
+    object-fit: cover;
+}
+
+.profile-public-photo figcaption {
+    padding: 11px 14px;
+    color: var(--muted-text);
+    font-size: 12px;
+}
+
+.profile-public-link-card {
+    min-height: 100px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+    color: var(--text-color-second);
+    transition: transform .2s, border-color .2s;
+}
+
+.profile-public-link-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--second-color);
+}
+
+.profile-public-link-card > i {
+    color: var(--first-color);
+    font-size: 21px;
+}
+
+.profile-public-link-card img {
+    width: 100%;
+    height: 130px;
+    object-fit: cover;
+}
+
+.profile-public-link-card strong {
+    font-size: 13px;
+}
+
+.profile-public-link-card span,
+.profile-public-video p {
+    color: var(--muted-text);
+    font-size: 11px;
+}
+
+.profile-public-video iframe {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    display: block;
+    border: 0;
+    background: #101828;
+}
+
+.profile-public-video h4,
+.profile-public-video p {
+    margin: 12px 14px;
+}
+
+.profile-photo-placeholder {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    color: var(--first-color);
+    background: var(--third-color);
+    font: 800 72px var(--font-heading);
+}
+
+/* The editor embeds this same public hero as its live preview. */
+.card-preview-mode nav,
+.card-preview-mode footer,
+.card-preview-mode .wrapper > section:not(#home):not(#profile-extras),
+.card-preview-mode .scroll-btn {
+    display: none !important;
+}
+
+.card-preview-mode .container {
+    overflow: visible;
+}
+
+.card-preview-mode .wrapper {
+    width: min(1120px, 90%);
+}
+
+.card-preview-mode .featured-box {
+    min-height: 620px;
+    padding-top: 20px;
+    gap: 24px;
+}
+
+.card-preview-mode .featured-text {
+    padding-block: 35px 55px;
+}
+
+.card-preview-mode .featured-image {
+    min-height: 450px;
+}
+
+.card-preview-mode .image {
+    width: 300px;
+    height: 390px;
+}
+
+.card-preview-mode .image-decoration {
+    width: 300px;
+    height: 300px;
+}
+
+.card-preview-mode .profile-label {
+    left: 0;
+    bottom: 40px;
+}
+
+@media screen and (max-width: 750px) {
+    .card-preview-mode .featured-box {
+        min-height: 0;
+        grid-template-columns: 1fr;
+        gap: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    .card-preview-mode .featured-text {
+        padding: 25px 0 15px;
+    }
+
+    .card-preview-mode .featured-text-btn {
+        width: auto;
+        flex-direction: row;
+        gap: 8px;
+    }
+
+    .card-preview-mode .featured-text-btn .btn {
+        min-width: 0;
+        flex: 1;
+        width: auto;
+        padding-inline: 8px;
+        font-size: 11px;
+    }
+
+    .card-preview-mode .featured-image {
+        min-height: 350px;
+    }
+
+    .card-preview-mode .featured-text-card {
+        margin-bottom: 12px;
+    }
+
+    .card-preview-mode .featured-name {
+        margin-bottom: 12px;
+    }
+
+    .card-preview-mode .featured-text-info {
+        margin-bottom: 14px;
+    }
+
+    .card-preview-mode .social_icons {
+        margin-top: 18px;
+    }
+
+    .card-preview-mode .image {
+        width: 245px;
+        height: 310px;
+    }
+
+    .card-preview-mode .profile-label {
+        bottom: 28px;
+        left: calc(50% - 155px);
+    }
+}
+
+@media screen and (max-width: 380px) {
     .featured-text-card span {
         letter-spacing: .5px;
     }

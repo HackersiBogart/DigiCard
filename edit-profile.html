@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#100D7C">
+    <meta name="description" content="Edit your digital business card profile and preview your changes.">
+    <title>Edit your card | Ar-Jay De La Fuente</title>
+    <link rel="stylesheet" href="https://unicons.iconscout.com/release/v4.0.8/css/line.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/profile-editor.css">
+</head>
+<body class="profile-editor-page">
+    <header class="editor-topbar">
+        <a class="editor-brand" href="index.html" aria-label="Return to the public card">
+            <span class="editor-brand-mark">AJ</span>
+            <span>Card studio<small>PROFILE MANAGEMENT</small></span>
+        </a>
+        <div class="editor-actions">
+            <span class="save-state" id="save-state" role="status" aria-live="polite">All changes saved</span>
+            <button type="button" class="button button-quiet" id="discard-changes" disabled>Discard</button>
+            <button type="button" class="button button-primary" id="save-changes"><i class="uil uil-check"></i> Save changes</button>
+        </div>
+    </header>
+
+    <div class="editor-layout">
+        <aside class="editor-sidebar" aria-label="Editor sections">
+            <p class="sidebar-heading">YOUR CARD</p>
+            <nav class="editor-nav">
+                <a href="#overview" class="active"><i class="uil uil-estate"></i> Overview</a>
+                <a href="#personal"><i class="uil uil-user"></i> Personal information</a>
+                <a href="#appearance"><i class="uil uil-palette"></i> Appearance &amp; themes</a>
+                <a href="#social"><i class="uil uil-share-alt"></i> Social media</a>
+                <a href="#gallery"><i class="uil uil-images"></i> Photo gallery</a>
+                <a href="#links"><i class="uil uil-link"></i> Links &amp; videos</a>
+                <a href="#preview"><i class="uil uil-eye"></i> Live preview</a>
+            </nav>
+            <div class="storage-notice">
+                <i class="uil uil-info-circle"></i>
+                <p>This static demo saves changes in this browser only. It has no sign-in or shared publishing service.</p>
+            </div>
+            <a class="back-to-card" href="index.html"><i class="uil uil-arrow-left"></i> View public card</a>
+        </aside>
+
+        <main class="editor-main">
+            <section class="editor-section overview-section" id="overview">
+                <div class="section-eyebrow">YOUR DIGITAL PRESENCE</div>
+                <div class="section-title-row">
+                    <div>
+                        <h1>Make it yours.</h1>
+                        <p>Personalize your card and see every change as it happens.</p>
+                    </div>
+                    <span class="private-badge"><i class="uil uil-database"></i> Local browser storage</span>
+                </div>
+                <div class="overview-card">
+                    <div class="overview-monogram" id="overview-monogram">AJ</div>
+                    <div class="overview-copy">
+                        <strong id="overview-name">Ar-Jay De La Fuente</strong>
+                        <span id="overview-role">Solutions Advisor · Xceler8 Inc.</span>
+                    </div>
+                    <a href="#preview" class="text-link">Preview card <i class="uil uil-arrow-right"></i></a>
+                </div>
+                <div class="editor-note" id="editor-notice" role="status" aria-live="polite" hidden></div>
+            </section>
+
+            <form id="profile-form" novalidate>
+                <section class="editor-section" id="personal">
+                    <div class="section-heading">
+                        <div><span class="section-eyebrow">THE ESSENTIALS</span><h2>Personal information</h2></div>
+                        <p>Make it easy for people to know who you are and get in touch.</p>
+                    </div>
+                    <div class="form-card">
+                        <div class="photo-row">
+                            <img id="photo-preview" src="assets/images/profile_pic.jpg" alt="Profile photo preview">
+                            <div class="photo-actions">
+                                <strong>Profile photograph</strong>
+                                <span>JPG, PNG or WebP · up to 8 MB</span>
+                                <div class="inline-actions">
+                                    <label class="button button-outline" for="photo-input">Upload photo</label>
+                                    <button type="button" class="text-button" id="remove-photo">Remove</button>
+                                </div>
+                                <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+                            </div>
+                        </div>
+                        <div class="form-grid">
+                            <label class="field"><span>Full name <b>*</b></span><input id="name" name="name" maxlength="100" autocomplete="name" required></label>
+                            <label class="field"><span>Professional title</span><input id="title" name="title" maxlength="100" placeholder="e.g. Solutions Advisor"></label>
+                            <label class="field"><span>Company</span><input id="company" name="company" maxlength="100" autocomplete="organization"></label>
+                            <label class="field"><span>Location <small>OPTIONAL</small></span><input id="location" name="location" maxlength="120" placeholder="e.g. Manila, Philippines"></label>
+                            <label class="field"><span>Contact number</span><input id="phone" name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
+                            <label class="field"><span>Email address</span><input id="email" name="email" type="email" maxlength="254" autocomplete="email"></label>
+                            <label class="field full-width"><span>Company website</span><input id="website" name="website" type="url" maxlength="2048" placeholder="https://example.com"></label>
+                            <label class="field full-width"><span>Professional bio</span><textarea id="bio" name="bio" rows="4" maxlength="700" placeholder="A short introduction that captures what you do."></textarea><small class="field-hint">Keep it concise — up to 700 characters.</small></label>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="editor-section" id="appearance">
+                    <div class="section-heading">
+                        <div><span class="section-eyebrow">FIRST IMPRESSIONS</span><h2>Appearance &amp; themes</h2></div>
+                        <p>Choose a polished palette that feels like you.</p>
+                    </div>
+                    <div class="form-card">
+                        <fieldset class="theme-options">
+                            <legend>Choose a theme</legend>
+                            <label class="theme-choice"><input type="radio" name="theme" value="classic"><span class="theme-swatch theme-classic"></span><strong>Classic blue</strong></label>
+                            <label class="theme-choice"><input type="radio" name="theme" value="midnight"><span class="theme-swatch theme-midnight"></span><strong>Midnight</strong></label>
+                            <label class="theme-choice"><input type="radio" name="theme" value="forest"><span class="theme-swatch theme-forest"></span><strong>Forest</strong></label>
+                            <label class="theme-choice"><input type="radio" name="theme" value="burgundy"><span class="theme-swatch theme-burgundy"></span><strong>Burgundy</strong></label>
+                            <label class="theme-choice"><input type="radio" name="theme" value="custom"><span class="theme-swatch theme-custom"></span><strong>Custom</strong></label>
+                        </fieldset>
+                        <div class="form-grid color-grid">
+                            <label class="field color-field"><span>Primary color</span><span class="color-input"><input id="primary" type="color"><code id="primary-value"></code></span></label>
+                            <label class="field color-field"><span>Secondary color</span><span class="color-input"><input id="secondary" type="color"><code id="secondary-value"></code></span></label>
+                            <label class="field color-field"><span>Text color</span><span class="color-input"><input id="text" type="color"><code id="text-value"></code></span></label>
+                            <label class="field"><span>Background style</span><select id="background"><option value="light">Soft cloud</option><option value="sage">Quiet sage</option><option value="rose">Warm rose</option></select></label>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="editor-section" id="social">
+                    <div class="section-heading">
+                        <div><span class="section-eyebrow">STAY CONNECTED</span><h2>Social media</h2></div>
+                        <p>Add your public profiles. Drag or use the arrows to arrange them.</p>
+                    </div>
+                    <div class="form-card">
+                        <div class="add-item-grid">
+                            <label class="field"><span>Platform</span><select id="social-platform"><option>LinkedIn</option><option>Facebook</option><option>Instagram</option><option>TikTok</option><option>X</option><option>YouTube</option><option>Messenger</option><option>WhatsApp</option><option>Telegram</option></select></label>
+                            <label class="field"><span>Profile URL or username</span><input id="social-value" maxlength="2048" placeholder="https://… or your username"></label>
+                            <button type="button" class="button button-outline add-button" id="add-social"><i class="uil uil-plus"></i> Add social</button>
+                        </div>
+                        <p class="inline-error" id="social-error" role="alert"></p>
+                        <ol class="item-list" id="social-list" aria-label="Social profiles"></ol>
+                    </div>
+                </section>
+
+                <section class="editor-section" id="gallery">
+                    <div class="section-heading">
+                        <div><span class="section-eyebrow">SHOW YOUR WORK</span><h2>Photo gallery</h2></div>
+                        <p>Add up to six images. Images are resized and stored in this browser.</p>
+                    </div>
+                    <div class="form-card">
+                        <div class="add-item-grid gallery-form">
+                            <label class="field"><span>Choose an image</span><input id="gallery-image" type="file" accept="image/jpeg,image/png,image/webp"></label>
+                            <label class="field"><span>Caption <small>OPTIONAL</small></span><input id="gallery-caption" maxlength="180" placeholder="A little context for this image"></label>
+                            <button type="button" class="button button-outline add-button" id="add-gallery"><i class="uil uil-plus"></i> Add photo</button>
+                        </div>
+                        <p class="inline-error" id="gallery-error" role="alert"></p>
+                        <ol class="item-list media-list" id="gallery-list" aria-label="Gallery photos"></ol>
+                    </div>
+                </section>
+
+                <section class="editor-section" id="links">
+                    <div class="section-heading">
+                        <div><span class="section-eyebrow">GO A LITTLE FURTHER</span><h2>Links &amp; videos</h2></div>
+                        <p>Point visitors to your portfolio, resources, or featured videos.</p>
+                    </div>
+                    <div class="form-card stacked-forms">
+                        <div class="subform">
+                            <h3>Custom link</h3>
+                            <div class="add-item-grid link-form">
+                                <label class="field"><span>Link title</span><input id="link-title" maxlength="80" placeholder="e.g. My portfolio"></label>
+                                <label class="field"><span>URL</span><input id="link-url" maxlength="2048" placeholder="https://…"></label>
+                                <label class="field"><span>Description <small>OPTIONAL</small></span><input id="link-description" maxlength="240" placeholder="What visitors will find"></label>
+                                <label class="field"><span>Icon name <small>OPTIONAL</small></span><input id="link-icon" maxlength="40" placeholder="uil uil-link"></label>
+                                <button type="button" class="button button-outline add-button" id="add-link"><i class="uil uil-plus"></i> Add link</button>
+                            </div>
+                            <p class="inline-error" id="link-error" role="alert"></p>
+                            <ol class="item-list" id="links-list" aria-label="Custom links"></ol>
+                        </div>
+                        <div class="subform">
+                            <h3>YouTube or Vimeo video</h3>
+                            <div class="add-item-grid video-form">
+                                <label class="field"><span>Video title</span><input id="video-title" maxlength="100" placeholder="e.g. A look at our latest project"></label>
+                                <label class="field"><span>YouTube or Vimeo URL</span><input id="video-url" maxlength="2048" placeholder="https://youtube.com/watch?v=…"></label>
+                                <label class="field"><span>Description <small>OPTIONAL</small></span><input id="video-description" maxlength="240" placeholder="Add a short description"></label>
+                                <button type="button" class="button button-outline add-button" id="add-video"><i class="uil uil-plus"></i> Add video</button>
+                            </div>
+                            <p class="inline-error" id="video-error" role="alert"></p>
+                            <ol class="item-list" id="videos-list" aria-label="Featured videos"></ol>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="editor-section preview-section" id="preview">
+                    <div class="section-heading">
+                        <div><span class="section-eyebrow">JUST AS YOUR VISITORS SEE IT</span><h2>Live preview</h2></div>
+                        <p>This is the same card layout used on your public page.</p>
+                    </div>
+                    <div class="preview-frame-wrap">
+                        <iframe id="card-preview" src="index.html?cardPreview=1#home" title="Live preview of your public business card"></iframe>
+                    </div>
+                </section>
+            </form>
+
+            <footer class="editor-footer">
+                <span>Changes are stored only in this browser for this static demo.</span>
+                <div><button type="button" class="button button-quiet" id="discard-changes-bottom" disabled>Discard</button><button type="button" class="button button-primary" id="save-changes-bottom">Save changes</button></div>
+            </footer>
+        </main>
+    </div>
+    <script src="assets/js/profile.js"></script>
+    <script src="assets/js/profile-editor.js"></script>
+</body>
+</html>

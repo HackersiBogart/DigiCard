@@ -89,26 +89,23 @@ document.addEventListener("DOMContentLoaded", function () {
 // typing effect
 
   const typedElement = document.querySelector(".typedText");
+  const profileTitle = window.digitalCardProfile && window.digitalCardProfile.title;
 
-  if (typedElement && typeof Typed !== "undefined") {
+  if (typedElement && typeof Typed !== "undefined" && profileTitle) {
 
     new Typed(".typedText", {
 
-      strings: [
-        "Solutions Architect",
-        "Solutions Advisor",
-        "ERP Consultant"
-      ],
+      strings: [profileTitle],
 
-      loop: true,
+      loop: false,
 
-      typeSpeed: 65,
+      typeSpeed: 45,
 
-      backSpeed: 40,
+      backSpeed: 0,
 
-      backDelay: 2000,
+      backDelay: 0,
 
-      smartBackspace: true
+      smartBackspace: false
 
     });
 
@@ -237,19 +234,37 @@ document.addEventListener("DOMContentLoaded", function () {
 
       event.preventDefault();
 
+      const profile = window.digitalCardProfile || {
+            name: "Ar-Jay De La Fuente",
+            company: "Xceler8 Inc.",
+            title: "Solutions Advisor",
+            phone: "+63 908 305 4451",
+            email: "arjay.delafuente@xceler8inc.com",
+            website: "https://www.xceler8inc.com/",
+            bio: "Solutions Advisor specializing in SAP Business One."
+          };
+      const escapeVCard = function (value) {
+        return String(value || "")
+          .replace(/\\/g, "\\\\")
+          .replace(/\r?\n/g, "\\n")
+          .replace(/,/g, "\\,")
+          .replace(/;/g, "\\;");
+      };
+      const nameParts = profile.name.trim().split(/\s+/);
+      const familyName = nameParts.length > 1 ? nameParts.pop() : "";
       const vCard = [
         "BEGIN:VCARD",
         "VERSION:3.0",
-        "N:De La Fuente;Ar-Jay;;;",
-        "FN:Ar-Jay De La Fuente",
-        "ORG:Xceler8 Inc.",
-        "TITLE:Solutions Advisor",
-        "TEL;TYPE=CELL:+639083054451",
-        "EMAIL;TYPE=WORK:arjay.delafuente@xceler8inc.com",
-        "URL:https://www.xceler8inc.com/",
-        "NOTE:Solutions Advisor specializing in SAP Business One.",
+        "N:" + escapeVCard(familyName) + ";" + escapeVCard(nameParts.join(" ")) + ";;;",
+        "FN:" + escapeVCard(profile.name),
+        "ORG:" + escapeVCard(profile.company),
+        "TITLE:" + escapeVCard(profile.title),
+        profile.phone ? "TEL;TYPE=CELL:" + escapeVCard(profile.phone) : "",
+        profile.email ? "EMAIL;TYPE=WORK:" + escapeVCard(profile.email) : "",
+        profile.website ? "URL:" + escapeVCard(profile.website) : "",
+        profile.bio ? "NOTE:" + escapeVCard(profile.bio) : "",
         "END:VCARD"
-      ].join("\r\n") + "\r\n";
+      ].filter(Boolean).join("\r\n") + "\r\n";
 
       const blob = new Blob(
         [vCard],
