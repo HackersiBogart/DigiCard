@@ -1,70 +1,245 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Business Management Solutions | De La Fuente</title>
-  <!-- Poppins Font -->
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <!-- Custom CSS -->
-  <link rel="stylesheet" href="assets/css/style.css">
-  <link rel="stylesheet" href="assets/css/solution-gallery.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="Explore business management solutions offered by De La Fuente, including ERP, accounting, healthcare, and digital workflow platforms.">
+
+    <title>Business Management Solutions | De La Fuente</title>
+
+    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Main Website Styles -->
+    <link rel="stylesheet" href="assets/css/style.css">
+
+    <!-- Business Management Page Styles -->
+    <link rel="stylesheet" href="assets/css/solution-gallery.css">
 </head>
+
 <body>
-  <div class="viewer-header">
-    <button onclick="window.history.back()">← Back</button>
-    <h2>Business Management Solutions</h2>
-  </div>
 
-  <section class="section solutions-section" id="solutions" aria-labelledby="solutions-title">
-    <div class="top-header">
-      <h1 id="solutions-title">Business Management Solutions</h1>
-      <span>Explore our business management platforms and applications.</span>
-    </div>
-    <div class="solutions-grid" role="list" aria-label="Business management solutions">
-      <article class="solution-card" role="listitem">
-        <img src="assets/images/SAPB1.png" alt="SAP Business One logo">
-        <h2>SAP Business One</h2>
-      </article>
-      <article class="solution-card" role="listitem">
-        <img src="assets/images/BouyumIT.png" alt="Boyum IT product suite logo">
-        <h2>Boyum IT</h2>
-      </article>
-      <article class="solution-card" role="listitem">
-        <img src="assets/images/AccoutingSuite.png" alt="AccountingSuite logo">
-        <h2>AccountingSuite</h2>
-      </article>
-      <article class="solution-card" role="listitem">
-        <img src="assets/images/IPatientCare.png" alt="iPatientCare logo">
-        <h2>iPatientCare</h2>
-      </article>
-      <article class="solution-card" role="listitem">
-        <img src="assets/images/Docusign.png" alt="DocuSign logo">
-        <h2>DocuSign</h2>
-      </article>
-    </div>
-  </section>
+    <!-- Skip Navigation -->
+    <a href="#solutions" class="skip-link">Skip to solutions</a>
 
-  <footer>
-    <div class="top-footer">
-      <p>Ar-jay</p>
-    </div>
-    <div class="middle-footer">
-      <ul class="footer-menu">
-        <li class="footer_menu_list"><a href="index.html#home">Home</a></li>
-        <li class="footer_menu_list"><a href="index.html#about">About</a></li>
-        <li class="footer_menu_list"><a href="index.html#projects">Projects</a></li>
-        <li class="footer_menu_list"><a href="index.html#contact">Contact</a></li>
-      </ul>
-    </div>
-    <div class="footer-social-icons">
-      <a href="https://github.com/" target="_blank"><i class="fab fa-github"></i></a>
-      <a href="https://linkedin.com/" target="_blank"><i class="fab fa-linkedin"></i></a>
-      <a href="mailto:your@email.com"><i class="fas fa-envelope"></i></a>
-    </div>
-    <div class="bottom-footer">
-      <p>&copy; 2025 Ar-jay | All Rights Reserved</p>
-    </div>
-  </footer>
+    <!-- Header -->
+    <header class="viewer-header">
+        <a href="index.html" class="brand-mark" aria-label="De La Fuente home">
+            DF<span>.</span>
+        </a>
+
+        <a href="index.html" class="back-link">
+            <span aria-hidden="true">←</span>
+            <span>Back to Home</span>
+        </a>
+    </header>
+
+    <main>
+
+        <!-- Hero Section -->
+        <section class="solutions-hero">
+            <div class="hero-content">
+                <span class="section-eyebrow">BUSINESS MANAGEMENT</span>
+
+                <h1>
+                    Smarter Solutions.<br>
+                    <span>Better Business.</span>
+                </h1>
+
+                <p>
+                    Discover technology solutions designed to help businesses
+                    streamline operations, improve productivity, and work
+                    more efficiently.
+                </p>
+
+                <a href="#solutions" class="hero-link">
+                    Explore Solutions
+                    <span aria-hidden="true">↓</span>
+                </a>
+            </div>
+
+            <div class="hero-decoration" aria-hidden="true">
+                <div class="decoration-circle circle-one"></div>
+                <div class="decoration-circle circle-two"></div>
+                <div class="decoration-square"></div>
+            </div>
+        </section>
+
+        <!-- Solutions Section -->
+        <section class="solutions-section" id="solutions">
+
+            <div class="section-heading">
+                <div class="top-header">
+                    <span>OUR TECHNOLOGY PARTNERS</span>
+                    <h2>Business Management Solutions</h2>
+                    <p>
+                        Explore a range of platforms that support different
+                        business needs and workflows.
+                    </p>
+                </div>
+
+                <span class="solution-count">05 SOLUTIONS</span>
+            </div>
+
+            <div class="solutions-grid">
+
+                <!-- SAP Business One -->
+                <article class="solution-card">
+                    <div class="solution-image">
+                        <img
+                            src="assets/images/SAPB1.png"
+                            alt="SAP Business One logo"
+                            loading="lazy"
+                        >
+                    </div>
+
+                    <div class="solution-info">
+                        <span class="solution-category">ERP SOLUTION</span>
+                        <h3>SAP Business One</h3>
+                        <p>
+                            An integrated business management platform
+                            for managing essential business processes.
+                        </p>
+                    </div>
+                </article>
+
+                <!-- Boyum IT -->
+                <article class="solution-card">
+                    <div class="solution-image">
+                        <img
+                            src="assets/images/BouyumIT.png"
+                            alt="Boyum IT logo"
+                            loading="lazy"
+                        >
+                    </div>
+
+                    <div class="solution-info">
+                        <span class="solution-category">BUSINESS SOFTWARE</span>
+                        <h3>Boyum IT</h3>
+                        <p>
+                            Business software tools that complement
+                            and extend business management workflows.
+                        </p>
+                    </div>
+                </article>
+
+                <!-- AccountingSuite -->
+                <article class="solution-card">
+                    <div class="solution-image">
+                        <img
+                            src="assets/images/AccoutingSuite.png"
+                            alt="AccountingSuite logo"
+                            loading="lazy"
+                        >
+                    </div>
+
+                    <div class="solution-info">
+                        <span class="solution-category">ACCOUNTING</span>
+                        <h3>AccountingSuite</h3>
+                        <p>
+                            Accounting and business management software
+                            for organizing financial operations.
+                        </p>
+                    </div>
+                </article>
+
+                <!-- iPatientCare -->
+                <article class="solution-card">
+                    <div class="solution-image">
+                        <img
+                            src="assets/images/IPatientCare.png"
+                            alt="iPatientCare logo"
+                            loading="lazy"
+                        >
+                    </div>
+
+                    <div class="solution-info">
+                        <span class="solution-category">HEALTHCARE</span>
+                        <h3>iPatientCare</h3>
+                        <p>
+                            A healthcare technology platform supporting
+                            digital healthcare workflows.
+                        </p>
+                    </div>
+                </article>
+
+                <!-- DocuSign -->
+                <article class="solution-card">
+                    <div class="solution-image">
+                        <img
+                            src="assets/images/Docusign.png"
+                            alt="DocuSign logo"
+                            loading="lazy"
+                        >
+                    </div>
+
+                    <div class="solution-info">
+                        <span class="solution-category">DIGITAL WORKFLOW</span>
+                        <h3>DocuSign</h3>
+                        <p>
+                            Digital agreement tools for preparing,
+                            sending, and signing documents electronically.
+                        </p>
+                    </div>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- Call to Action -->
+        <section class="solutions-cta">
+            <div class="cta-content">
+                <span class="section-eyebrow">LET'S WORK TOGETHER</span>
+
+                <h2>Looking for the right solution for your business?</h2>
+
+                <p>
+                    Let's explore how the right technology can support
+                    your business goals.
+                </p>
+
+                <a href="index.html#contact" class="cta-button">
+                    Get in Touch
+                    <span aria-hidden="true">→</span>
+                </a>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="solutions-footer">
+        <div class="footer-content">
+            <a href="index.html" class="footer-brand">De La Fuente<span>.</span></a>
+
+            <p>
+                Connecting businesses with smarter technology solutions.
+            </p>
+
+            <nav class="footer-nav" aria-label="Footer navigation">
+                <a href="index.html">Home</a>
+                <a href="index.html#about">About</a>
+                <a href="index.html#projects">Projects</a>
+                <a href="index.html#contact">Contact</a>
+            </nav>
+
+            <div class="footer-bottom">
+                <p>
+                    &copy; <span id="current-year"></span> De La Fuente.
+                    All rights reserved.
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById("current-year").textContent =
+            new Date().getFullYear();
+    </script>
+
 </body>
 </html>

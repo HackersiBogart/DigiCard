@@ -1,55 +1,233 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Home-Grown Solutions | De La Fuente</title>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css">
-  <link rel="stylesheet" href="assets/css/solution-gallery.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="Explore De La Fuente's home-grown software solutions, locally developed to support the needs of Filipino businesses.">
+
+    <title>Home-Grown Solutions | De La Fuente</title>
+
+    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Main Website Styles -->
+    <link rel="stylesheet" href="assets/css/style.css">
+
+    <!-- Shared Solution Gallery Styles -->
+    <link rel="stylesheet" href="assets/css/solution-gallery.css">
 </head>
+
 <body>
-  <div class="viewer-header">
-    <button onclick="window.history.back()">← Back</button>
-    <h2>Home-Grown Solutions</h2>
-  </div>
 
-  <section class="section solutions-section" id="solutions" aria-labelledby="solutions-title">
-    <div class="top-header">
-      <h1 id="solutions-title">Our Home-Grown Solutions</h1>
-      <span>Locally developed solutions built around the needs of Filipino businesses.</span>
-    </div>
-    <div class="solutions-grid" role="list" aria-label="Home-grown solutions">
-      <article class="solution-card" role="listitem">
-        <img src="assets/images/PTM.png" alt="PTM logo">
-        <h2>PTM</h2>
-      </article>
-      <article class="solution-card" role="listitem">
-        <img src="assets/images/EIS.png" alt="EIS logo">
-        <h2>EIS</h2>
-      </article>
-      <article class="solution-card" role="listitem">
-        <img src="assets/images/Esweldo.png" alt="e-Sweldo HRIS and Payroll logo">
-        <h2>e-Sweldo HRIS &amp; Payroll</h2>
-      </article>
-    </div>
-  </section>
+    <!-- Skip Navigation -->
+    <a href="#solutions" class="skip-link">Skip to solutions</a>
 
-  <footer>
-    <div class="top-footer">
-      <p>Ar-jay</p>
-    </div>
-    <div class="middle-footer">
-      <ul class="footer-menu">
-        <li class="footer_menu_list"><a href="index.html#home">Home</a></li>
-        <li class="footer_menu_list"><a href="index.html#about">About</a></li>
-        <li class="footer_menu_list"><a href="index.html#projects">Projects</a></li>
-        <li class="footer_menu_list"><a href="index.html#contact">Contact</a></li>
-      </ul>
-    </div>
-    <div class="bottom-footer">
-      <p>&copy; 2025 Ar-jay | All Rights Reserved</p>
-    </div>
-  </footer>
+    <!-- Header -->
+    <header class="viewer-header">
+        <a href="index.html" class="brand-mark" aria-label="De La Fuente home">
+            DF<span>.</span>
+        </a>
+
+        <a href="index.html" class="back-link">
+            <span aria-hidden="true">←</span>
+            <span>Back to Home</span>
+        </a>
+    </header>
+
+    <main>
+
+        <!-- Hero Section -->
+        <section class="solutions-hero">
+            <div class="hero-content">
+
+                <span class="section-eyebrow">MADE FOR LOCAL BUSINESSES</span>
+
+                <h1>
+                    Home-Grown Solutions.<br>
+                    <span>Built for Your Business.</span>
+                </h1>
+
+                <p>
+                    Discover locally developed software solutions designed
+                    around the needs of Filipino businesses, helping make
+                    everyday operations more organized and efficient.
+                </p>
+
+                <a href="#solutions" class="hero-link">
+                    Explore Solutions
+                    <span aria-hidden="true">↓</span>
+                </a>
+
+            </div>
+
+            <div class="hero-decoration" aria-hidden="true">
+                <div class="decoration-circle circle-one"></div>
+                <div class="decoration-circle circle-two"></div>
+                <div class="decoration-square"></div>
+            </div>
+        </section>
+
+        <!-- Solutions Section -->
+        <section class="solutions-section" id="solutions">
+
+            <div class="section-heading">
+
+                <div class="top-header">
+                    <span>OUR LOCAL SOLUTIONS</span>
+
+                    <h2>Our Home-Grown Solutions</h2>
+
+                    <p>
+                        Locally developed solutions built around the needs
+                        of Filipino businesses.
+                    </p>
+                </div>
+
+                <span class="solution-count">03 SOLUTIONS</span>
+
+            </div>
+
+            <div class="solutions-grid">
+
+                <!-- PTM -->
+                <article class="solution-card">
+
+                    <div class="solution-image">
+                        <img
+                            src="assets/images/PTM.png"
+                            alt="PTM logo"
+                            loading="lazy"
+                        >
+                    </div>
+
+                    <div class="solution-info">
+                        <span class="solution-category">LOCAL SOLUTION</span>
+
+                        <h3>PTM</h3>
+
+                        <p>
+                            A home-grown software solution included in
+                            De La Fuente's local technology offerings.
+                        </p>
+                    </div>
+
+                </article>
+
+                <!-- EIS -->
+                <article class="solution-card">
+
+                    <div class="solution-image">
+                        <img
+                            src="assets/images/EIS.png"
+                            alt="EIS logo"
+                            loading="lazy"
+                        >
+                    </div>
+
+                    <div class="solution-info">
+                        <span class="solution-category">LOCAL SOLUTION</span>
+
+                        <h3>EIS</h3>
+
+                        <p>
+                            A locally offered software solution designed
+                            for the needs of businesses.
+                        </p>
+                    </div>
+
+                </article>
+
+                <!-- e-Sweldo -->
+                <article class="solution-card">
+
+                    <div class="solution-image">
+                        <img
+                            src="assets/images/Esweldo.png"
+                            alt="e-Sweldo HRIS and Payroll logo"
+                            loading="lazy"
+                        >
+                    </div>
+
+                    <div class="solution-info">
+                        <span class="solution-category">HRIS &amp; PAYROLL</span>
+
+                        <h3>e-Sweldo HRIS &amp; Payroll</h3>
+
+                        <p>
+                            A human resource information and payroll
+                            solution for business workforce management.
+                        </p>
+                    </div>
+
+                </article>
+
+            </div>
+        </section>
+
+        <!-- Call to Action -->
+        <section class="solutions-cta">
+
+            <div class="cta-content">
+
+                <span class="section-eyebrow">SUPPORTING LOCAL INNOVATION</span>
+
+                <h2>Find the right solution for your business.</h2>
+
+                <p>
+                    Let's explore how locally developed technology
+                    can help support your business needs.
+                </p>
+
+                <a href="index.html#contact" class="cta-button">
+                    Get in Touch
+                    <span aria-hidden="true">→</span>
+                </a>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="solutions-footer">
+
+        <div class="footer-content">
+
+            <a href="index.html" class="footer-brand">
+                De La Fuente<span>.</span>
+            </a>
+
+            <p>
+                Connecting businesses with smarter technology solutions.
+            </p>
+
+            <nav class="footer-nav" aria-label="Footer navigation">
+                <a href="index.html#home">Home</a>
+                <a href="index.html#about">About</a>
+                <a href="index.html#projects">Projects</a>
+                <a href="index.html#contact">Contact</a>
+            </nav>
+
+            <div class="footer-bottom">
+                <p>
+                    &copy; <span id="current-year"></span>
+                    De La Fuente. All rights reserved.
+                </p>
+            </div>
+
+        </div>
+
+    </footer>
+
+    <script>
+        document.getElementById("current-year").textContent =
+            new Date().getFullYear();
+    </script>
+
 </body>
 </html>
