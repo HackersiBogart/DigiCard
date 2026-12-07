@@ -358,6 +358,15 @@
         email.appendChild(makeElement("i", "uil uil-envelope"));
         socialContainer.appendChild(email);
       }
+      if (!profile.social.some(function (item) { return item.platform === "LinkedIn"; })) {
+        const linkedIn = makeElement("a", "icon");
+        linkedIn.href = "https://www.linkedin.com/in/ar-jay-de-la-fuente-511187221/";
+        linkedIn.target = "_blank";
+        linkedIn.rel = "noopener noreferrer";
+        linkedIn.setAttribute("aria-label", "LinkedIn");
+        linkedIn.appendChild(makeElement("i", "uil " + SOCIAL_PLATFORMS.LinkedIn.icon));
+        socialContainer.appendChild(linkedIn);
+      }
       profile.social.forEach(function (item) {
         const metadata = SOCIAL_PLATFORMS[item.platform];
         const anchor = makeElement("a", "icon social-placeholder");
@@ -374,6 +383,8 @@
     contactItems.forEach(function (item) {
       const label = item.querySelector(".contact-item-icon i");
       const isEmail = label && label.className.indexOf("envelope") !== -1;
+      const isPhone = label && label.className.indexOf("phone") !== -1;
+      if (!isEmail && !isPhone) return;
       const value = isEmail ? profile.email : profile.phone;
       if (!value) {
         item.hidden = true;
@@ -426,6 +437,13 @@
         email.appendChild(makeElement("i", "uil uil-envelope"));
         footerSocial.appendChild(email);
       }
+      const linkedIn = makeElement("a", "icon");
+      linkedIn.href = "https://www.linkedin.com/in/arjaydelafuente";
+      linkedIn.target = "_blank";
+      linkedIn.rel = "noopener noreferrer";
+      linkedIn.setAttribute("aria-label", "LinkedIn");
+      linkedIn.appendChild(makeElement("i", "uil " + SOCIAL_PLATFORMS.LinkedIn.icon));
+      footerSocial.appendChild(linkedIn);
     }
     renderPublicContent(profile);
     window.digitalCardProfile = profile;
