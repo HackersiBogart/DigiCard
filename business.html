@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101114">
+  <meta name="description" content="VCON Business Hub organization workspace.">
+  <title>VCON Business Hub</title>
+  <link rel="stylesheet" href="assets/css/business.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="assets/js/business.js"></script>
+</head>
+<body>
+  <main class="app-shell">
+    <section id="auth-view" class="auth-card" aria-labelledby="auth-title" hidden>
+      <a class="brand" href="index.html"><span class="brand-mark">V</span><span>VCON <small>BUSINESS HUB</small></span></a>
+      <p class="eyebrow">CONNECT. MANAGE. MEASURE. GROW.</p>
+      <h1 id="auth-title">Your organization, connected.</h1>
+      <p class="muted">Sign in or create an account to open your organization workspace.</p>
+      <div class="auth-tabs" role="tablist" aria-label="Account action">
+        <button type="button" class="tab active" id="signin-tab" role="tab" aria-selected="true">Sign in</button>
+        <button type="button" class="tab" id="signup-tab" role="tab" aria-selected="false">Create account</button>
+      </div>
+      <form id="auth-form">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="email" required maxlength="254">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required minlength="8">
+        <button id="auth-submit" class="button primary" type="submit">Sign in</button>
+      </form>
+      <p id="auth-message" class="notice" role="status" aria-live="polite"></p>
+      <p class="fine-print">Access is protected by Supabase Auth and database row-level security.</p>
+    </section>
+
+    <section id="workspace-view" class="workspace" hidden>
+      <header class="topbar">
+        <a class="brand" href="index.html"><span class="brand-mark">V</span><span>VCON <small>BUSINESS HUB</small></span></a>
+        <div class="user-tools"><span id="user-email"></span><button id="signout" class="button quiet" type="button">Sign out</button></div>
+      </header>
+      <div class="workspace-body">
+        <aside class="sidebar"><p class="eyebrow">WORKSPACE</p><button class="nav-item selected" type="button">Overview</button><span class="nav-item disabled">Employees <small>Coming next</small></span><span class="nav-item disabled">Digital cards <small>Coming next</small></span></aside>
+        <section class="content">
+          <div class="page-heading"><div><p class="eyebrow">ORGANIZATION</p><h1 id="org-heading">Your workspace</h1><p class="muted">Manage organization access and get ready for employee and card management.</p></div><select id="org-select" aria-label="Select organization"></select></div>
+          <div id="empty-org" class="panel" hidden><h2>Create your organization</h2><p class="muted">You’ll become its owner. Organization membership is enforced by database policies.</p><form id="org-form" class="org-form"><label for="org-name">Organization name</label><input id="org-name" name="name" required maxlength="160"><label for="org-slug">Workspace URL name</label><input id="org-slug" name="slug" required maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-describedby="slug-hint"><small id="slug-hint">Lowercase letters, numbers, and hyphens.</small><button class="button primary" type="submit">Create organization</button></form></div>
+          <div id="org-summary" hidden>
+            <div class="welcome panel"><div><p class="eyebrow">BUSINESS HUB FOUNDATION</p><h2 id="welcome-title">Workspace ready</h2><p class="muted">Authentication and organization access are connected.</p></div><span class="status-pill">Connected</span></div>
+            <div class="cards-grid"><article class="metric panel"><span>Organization</span><strong id="metric-org">—</strong><small>Tenant workspace</small></article><article class="metric panel"><span>Your role</span><strong id="metric-role">—</strong><small>Organization membership</small></article><article class="metric panel"><span>Employees</span><strong>Not available</strong><small>Management UI is not implemented yet</small></article></div>
+            <div class="panel next-panel"><h2>What’s next</h2><p>Employee management and organization digital-card management are the next implementation modules. Analytics will remain unavailable until real events are collected.</p></div>
+          </div>
+          <p id="workspace-message" class="notice" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </section>
+    <div id="loading" class="loading">Loading secure workspace…</div>
+  </main>
+</body>
+</html>
