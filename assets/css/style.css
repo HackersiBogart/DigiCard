@@ -716,6 +716,10 @@ h3 {
     background: white;
 }
 
+#about .row {
+    justify-content: center;
+}
+
 .row {
 
     display: flex;
@@ -1099,6 +1103,7 @@ h3 {
 
 .contact-row {
     align-items: stretch;
+    justify-content: center;
 }
 
 
