@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101114">
+  <meta name="description" content="VCON Business Hub organization workspace.">
+  <title>VCON Business Hub</title>
+  <link rel="stylesheet" href="assets/css/business.css">
+  <link rel="stylesheet" href="assets/css/business-employees.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="assets/js/business.js"></script>
+</head>
+<body>
+  <main class="app-shell">
+    <section id="auth-view" class="auth-card" aria-labelledby="auth-title" hidden>
+      <a class="brand" href="index.html"><span class="brand-mark">V</span><span>VCON <small>BUSINESS HUB</small></span></a>
+      <p class="eyebrow">CONNECT. MANAGE. MEASURE. GROW.</p>
+      <h1 id="auth-title">Your organization, connected.</h1>
+      <p class="muted">Sign in or create an account to open your organization workspace.</p>
+      <div class="auth-tabs" role="tablist" aria-label="Account action">
+        <button type="button" class="tab active" id="signin-tab" role="tab" aria-selected="true">Sign in</button>
+        <button type="button" class="tab" id="signup-tab" role="tab" aria-selected="false">Create account</button>
+      </div>
+      <form id="auth-form">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="email" required maxlength="254">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required minlength="8">
+        <button id="auth-submit" class="button primary" type="submit">Sign in</button>
+      </form>
+      <p id="auth-message" class="notice" role="status" aria-live="polite"></p>
+      <p class="fine-print">Access is protected by Supabase Auth and database row-level security.</p>
+    </section>
+
+    <section id="workspace-view" class="workspace" hidden>
+      <header class="topbar">
+        <a class="brand" href="index.html"><span class="brand-mark">V</span><span>VCON <small>BUSINESS HUB</small></span></a>
+        <div class="user-tools"><span id="user-email"></span><button id="signout" class="button quiet" type="button">Sign out</button></div>
+      </header>
+      <div class="workspace-body">
+        <aside class="sidebar"><p class="eyebrow">WORKSPACE</p><button class="nav-item selected" id="overview-nav" type="button">Overview</button><button class="nav-item" id="employees-nav" type="button">Employees</button><button class="nav-item" id="cards-nav" type="button">Digital cards</button></aside>
+        <section class="content">
+          <div class="page-heading"><div><p class="eyebrow">ORGANIZATION</p><h1 id="org-heading">Your workspace</h1><p class="muted">Manage organization access and get ready for employee and card management.</p></div><select id="org-select" aria-label="Select organization"></select></div>
+          <div id="empty-org" class="panel" hidden><h2>Create your organization</h2><p class="muted">You’ll become its owner. Organization membership is enforced by database policies.</p><form id="org-form" class="org-form"><label for="org-name">Organization name</label><input id="org-name" name="name" required maxlength="160"><label for="org-slug">Workspace URL name</label><input id="org-slug" name="slug" required maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-describedby="slug-hint"><small id="slug-hint">Lowercase letters, numbers, and hyphens.</small><button class="button primary" type="submit">Create organization</button></form></div>
+          <div id="org-summary" hidden>
+            <div class="welcome panel"><div><p class="eyebrow">BUSINESS HUB FOUNDATION</p><h2 id="welcome-title">Workspace ready</h2><p class="muted">Authentication and organization access are connected.</p></div><span class="status-pill">Connected</span></div>
+            <div class="cards-grid"><article class="metric panel"><span>Organization</span><strong id="metric-org">—</strong><small>Tenant workspace</small></article><article class="metric panel"><span>Your role</span><strong id="metric-role">—</strong><small>Organization membership</small></article><article class="metric panel"><span>Employees</span><strong>Not available</strong><small>Management UI is not implemented yet</small></article></div>
+            <div class="panel next-panel"><h2>What’s next</h2><p>Employee management and organization digital-card management are the next implementation modules. Analytics will remain unavailable until real events are collected.</p></div>
+          </div>
+          <section id="employees-view" hidden>
+            <div class="page-heading"><div><p class="eyebrow">PEOPLE</p><h1>Employees</h1><p class="muted">Employee records are scoped to the selected organization.</p></div><button id="add-employee-toggle" class="button primary compact-button" type="button">Add employee</button></div>
+            <form id="employee-form" class="panel employee-form" hidden>
+              <h2 id="employee-form-title">Add employee</h2>
+              <input id="employee-record-id" type="hidden">
+              <div class="employee-fields">
+                <div><label for="employee-code">Employee ID</label><input id="employee-code" required maxlength="80"></div>
+                <div><label for="employee-first">First name</label><input id="employee-first" required maxlength="100"></div>
+                <div><label for="employee-last">Last name</label><input id="employee-last" required maxlength="100"></div>
+                <div><label for="employee-title">Job title</label><input id="employee-title" maxlength="120"></div>
+                <div><label for="employee-email">Company email</label><input id="employee-email" type="email" maxlength="254"></div>
+                <div><label for="employee-status">Status</label><select id="employee-status"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+              </div>
+              <div class="form-actions"><button id="cancel-employee" type="button" class="button quiet">Cancel</button><button id="save-employee" type="submit" class="button primary compact-button">Save employee</button></div>
+            </form>
+            <div id="employee-list" class="panel employee-list"><p class="muted">Loading employees…</p></div>
+          </section>
+          <section id="cards-view" hidden>
+            <div class="page-heading"><div><p class="eyebrow">IDENTITY</p><h1>Digital cards</h1><p class="muted">Manage organization card allocations and their status.</p></div><button id="add-card-toggle" class="button primary compact-button" type="button">Assign card</button></div>
+            <div class="panel info-banner"><strong>Management records only</strong><span>These allocations do not publish a public profile or change the existing personal card.</span></div>
+            <form id="card-form" class="panel employee-form" hidden>
+              <h2>Assign digital card</h2>
+              <label for="card-employee">Employee</label><select id="card-employee" required></select>
+              <label for="card-slug">Card slug (name only)</label><input id="card-slug" placeholder="e.g. ar-jay-de-la-fuente" required maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-describedby="card-slug-hint"><small id="card-slug-hint">Enter a short name, not a full URL. Use lowercase letters, numbers, and hyphens. This allocation does not publish a URL yet.</small>
+              <div class="form-actions"><button id="cancel-card" type="button" class="button quiet">Cancel</button><button type="submit" class="button primary compact-button">Assign card</button></div>
+            </form>
+            <form id="public-profile-form" class="panel employee-form" hidden>
+              <h2>Public profile</h2><p class="muted">Only the fields below can appear on this card. Publishing is explicit.</p>
+              <input id="profile-card-id" type="hidden">
+              <div class="employee-fields">
+                <div><label for="profile-name">Display name</label><input id="profile-name" required maxlength="120"></div>
+                <div class="picture-field"><label for="profile-picture">Profile picture</label><input id="profile-picture" type="file" accept="image/jpeg,image/png,image/webp"><small>Optional · image is resized and stored with this public profile.</small></div>
+                <div><label for="profile-job">Job title</label><input id="profile-job" maxlength="120"></div>
+                <div><label for="profile-company">Company</label><input id="profile-company" maxlength="160"></div>
+                <div><label for="profile-email">Public email</label><input id="profile-email" type="email" maxlength="254"></div>
+                <div><label for="profile-phone">Public phone</label><input id="profile-phone" type="tel" maxlength="40"></div>
+                <div><label for="profile-website">Website</label><input id="profile-website" type="url" maxlength="2048" placeholder="https://example.com"></div>
+              </div>
+              <div class="picture-preview-row"><img id="profile-picture-preview" class="profile-picture-preview" alt="Profile picture preview" hidden><button id="remove-profile-picture" type="button" class="button quiet" hidden>Remove picture</button></div>
+              <label for="profile-bio">Biography</label><textarea id="profile-bio" rows="4" maxlength="1200"></textarea>
+              <label class="publish-check"><input id="profile-published" type="checkbox"> Publish this profile on its active digital card</label>
+              <div class="form-actions"><button id="cancel-profile" type="button" class="button quiet">Cancel</button><button type="submit" class="button primary compact-button">Save profile</button></div>
+            </form>
+            <div id="card-list" class="panel employee-list"><p class="muted">Open Digital cards to load allocations.</p></div>
+          </section>
+          <p id="workspace-message" class="notice" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </section>
+    <div id="loading" class="loading">Loading secure workspace…</div>
+  </main>
+</body>
+</html>
