@@ -4,7 +4,8 @@
   const publishableKey = "sb_publishable_GnQ0ujMEu4DR3zEkTWCQXA_DFdmtB5f";
   const loading = document.getElementById("card-loading");
   const card = document.getElementById("public-card");
-  function showUnavailable(text) { loading.textContent = text; }
+  const essentialTemplate = !loading && !card && Boolean(document.querySelector(".featured-name h1"));
+  function showUnavailable(text) { if (loading) loading.textContent = text; }
   function addContact(label, href, value) {
     if (!value) return;
     const link = document.createElement("a"); link.href = href; link.textContent = label + " · " + value;
@@ -14,13 +15,61 @@
   async function init() {
     if (location.protocol === "file:") { showUnavailable("Open this card from a web server, not directly as a file."); return; }
     if (!window.supabase) { showUnavailable("The card service could not load. Please try again later."); return; }
-    const slug = new URLSearchParams(location.search).get("slug") || "";
+    const params = new URLSearchParams(location.search);
+    const slug = params.get(essentialTemplate ? "card" : "slug") || "";
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) { showUnavailable("This digital card is unavailable."); return; }
     const client = window.supabase.createClient(projectUrl, publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const result = await client.rpc("get_published_card_by_slug", { target_slug: slug });
     const profile = result.data && result.data[0];
     if (result.error || !profile) { showUnavailable("This digital card is not available."); return; }
     const data = profile;
+    if (essentialTemplate) {
+      if (!window.DigitalCardProfile) return;
+      const defaults = window.DigitalCardProfile.defaults;
+      window.DigitalCardProfile.render(Object.assign({}, defaults, {
+        name: data.display_name,
+        title: data.job_title,
+        company: data.company_name,
+        bio: data.biography,
+        email: data.public_email,
+        phone: data.public_phone,
+        website: data.website_url,
+        photo: data.avatar_data || defaults.photo
+      }));
+      const dialog = document.getElementById("contact-capture-dialog");
+      const form = document.getElementById("contact-capture-form");
+      if (dialog && form) {
+        const close = () => dialog.close();
+        document.getElementById("contact-capture-close").addEventListener("click", close);
+        window.setTimeout(() => { if (!dialog.open) dialog.showModal(); }, 500);
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const submit = document.getElementById("contact-capture-submit");
+          const status = document.getElementById("contact-capture-message");
+          submit.disabled = true; status.textContent = ""; status.classList.remove("error");
+          try {
+            const { error } = await client.rpc("submit_card_contact", {
+              target_slug: slug,
+              submitted_name: document.getElementById("visitor-name").value.trim(),
+              submitted_company: document.getElementById("visitor-company").value.trim(),
+              submitted_email: document.getElementById("visitor-email").value.trim(),
+              submitted_phone: document.getElementById("visitor-phone").value.trim(),
+              submitted_type: "lead",
+              consent: document.getElementById("visitor-consent").checked,
+              honeypot: document.getElementById("visitor-company-site").value
+            });
+            if (error) throw error;
+            status.textContent = "Your contact details were saved for the card holder.";
+            form.reset();
+            window.setTimeout(close, 900);
+          } catch (error) {
+            status.textContent = error.message || "Could not save your contact details. Please try again.";
+            status.classList.add("error");
+          } finally { submit.disabled = false; }
+        });
+      }
+      return;
+    }
     document.title = data.display_name + (data.company_name ? " | " + data.company_name : " | VCON");
     document.getElementById("card-name").textContent = data.display_name;
     document.getElementById("card-title").textContent = data.job_title;

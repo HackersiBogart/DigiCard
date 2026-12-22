@@ -21,6 +21,7 @@
 
     <!-- CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/contact-capture.css">
 
     <!-- FAVICON -->
     <link rel="shortcut icon"
@@ -475,6 +476,24 @@
 
 </div>
 
+<dialog id="contact-capture-dialog" class="contact-capture-dialog" aria-labelledby="contact-capture-title">
+    <form id="contact-capture-form" class="contact-capture-form">
+        <button type="button" id="contact-capture-close" class="contact-capture-close" aria-label="Close contact form">×</button>
+        <p class="section-label">LET’S CONNECT</p>
+        <h2 id="contact-capture-title">Save your contact details</h2>
+        <p class="contact-capture-intro">Share your details with this card holder. They’ll be saved to their organization phonebook.</p>
+        <label for="visitor-name">Name</label><input id="visitor-name" name="name" autocomplete="name" required maxlength="120">
+        <label for="visitor-company">Company</label><input id="visitor-company" name="company" autocomplete="organization" maxlength="160">
+        <label for="visitor-email">Email</label><input id="visitor-email" name="email" type="email" autocomplete="email" required maxlength="254">
+        <label for="visitor-phone">Phone number</label><input id="visitor-phone" name="phone" type="tel" autocomplete="tel" required maxlength="40">
+        <label class="contact-consent"><input id="visitor-consent" type="checkbox" required><span>I agree to share these details with the organization represented by this card for follow-up.</span></label>
+        <div class="contact-honey" aria-hidden="true"><label for="visitor-company-site">Company website</label><input id="visitor-company-site" tabindex="-1" autocomplete="off"></div>
+        <p id="contact-capture-message" class="contact-capture-message" role="status" aria-live="polite"></p>
+        <button id="contact-capture-submit" class="btn primary-btn" type="submit">Save contact</button>
+        <small>You can close this form without saving. Contact details are only available to authorized card holders and organization administrators.</small>
+    </form>
+</dialog>
+
 
 <!-- =====================================
      JAVASCRIPT LIBRARIES
@@ -486,6 +505,10 @@
 
 <!-- SHARED DIGITAL CARD PROFILE -->
 <script src="assets/js/profile.js"></script>
+
+<!-- BUSINESS HUB PUBLISHED CARD (only active, published slugs are returned) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/public-card.js"></script>
 
 <!-- MAIN JS -->
 <script src="assets/js/main.js"></script>

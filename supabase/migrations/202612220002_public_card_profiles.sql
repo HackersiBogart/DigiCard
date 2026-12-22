@@ -48,7 +48,7 @@ returns table (
 ) language sql stable security definer
 set search_path = '' as $$
   select p.display_name, p.job_title, p.company_name, p.biography, p.avatar_data,
-    p.public_email, p.public_phone, p.website_url
+      p.public_email, p.public_phone, p.website_url
   from public.digital_card_profiles p
   join public.digital_cards c on c.id = p.card_id and c.organization_id = p.organization_id
   where c.card_slug = target_slug and c.status = 'active' and p.is_published

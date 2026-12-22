@@ -56,6 +56,14 @@
     memberships = (data || []).filter((row) => row.organizations).map((row) => ({
       role: row.role, organization: row.organizations
     }));
+    const cardholderResult = await client.rpc("list_cardholder_organizations");
+    if (!cardholderResult.error) {
+      cardholderResult.data.forEach((organization) => {
+        if (!memberships.some((item) => item.organization.id === organization.id)) {
+          memberships.push({ role: organization.role, organization: { id: organization.id, name: organization.name, slug: organization.slug } });
+        }
+      });
+    }
     const select = byId("org-select");
     select.replaceChildren();
     memberships.forEach((membership) => {
@@ -86,6 +94,8 @@
     byId("add-employee-toggle").hidden = !["owner", "admin"].includes(current.role);
     if (activeView === "employees") loadEmployees().catch((error) => message(byId("workspace-message"), error.message, true));
     if (activeView === "cards") loadCards().catch((error) => message(byId("workspace-message"), error.message, true));
+    if (activeView === "contacts") loadContacts().catch((error) => message(byId("workspace-message"), error.message, true));
+    if (activeView === "overview") loadDashboard().catch((error) => message(byId("workspace-message"), error.message, true));
   }
 
   function showView(view) {
@@ -94,13 +104,67 @@
     byId("org-summary").hidden = !hasOrg || view !== "overview";
     byId("employees-view").hidden = !hasOrg || view !== "employees";
     byId("cards-view").hidden = !hasOrg || view !== "cards";
+    byId("contacts-view").hidden = !hasOrg || view !== "contacts";
     byId("empty-org").hidden = hasOrg;
     byId("overview-nav").classList.toggle("selected", view === "overview");
     byId("employees-nav").classList.toggle("selected", view === "employees");
     byId("cards-nav").classList.toggle("selected", view === "cards");
-    byId("org-heading").textContent = view === "employees" ? "Employees" : (memberships.find((item) => item.organization.id === byId("org-select").value)?.organization.name || "Your workspace");
+    byId("contacts-nav").classList.toggle("selected", view === "contacts");
+    byId("org-heading").textContent = view === "employees" ? "Employees" : view === "cards" ? "Digital cards" : view === "contacts" ? "Phonebook" : (memberships.find((item) => item.organization.id === byId("org-select").value)?.organization.name || "Your workspace");
     if (hasOrg && view === "employees") loadEmployees().catch((error) => message(byId("workspace-message"), error.message, true));
     if (hasOrg && view === "cards") loadCards().catch((error) => message(byId("workspace-message"), error.message, true));
+    if (hasOrg && view === "contacts") loadContacts().catch((error) => message(byId("workspace-message"), error.message, true));
+    if (hasOrg && view === "overview") loadDashboard().catch((error) => message(byId("workspace-message"), error.message, true));
+  }
+
+  async function loadDashboard() {
+    const membership = memberships.find((item) => item.organization.id === byId("org-select").value);
+    if (!membership) return;
+    byId("welcome-title").textContent = membership.organization.name + " overview";
+    const orgId = membership.organization.id;
+    const [employeeResult, cardResult, profileResult] = await Promise.all([
+      client.from("employees").select("id, status").eq("organization_id", orgId),
+      client.from("digital_cards").select("id, employee_id, status").eq("organization_id", orgId),
+      client.from("digital_card_profiles").select("card_id, is_published").eq("organization_id", orgId)
+    ]);
+    if (employeeResult.error) throw employeeResult.error;
+    if (cardResult.error) throw cardResult.error;
+    if (profileResult.error) throw profileResult.error;
+    const employees = employeeResult.data || [];
+    const cards = cardResult.data || [];
+    const profiles = profileResult.data || [];
+    const activeEmployees = employees.filter((item) => item.status === "active");
+    const activeCards = cards.filter((item) => item.status === "active");
+    const inactiveCards = cards.filter((item) => item.status === "inactive");
+    const coveredIds = new Set(activeCards.map((item) => item.employee_id));
+    const coveredActiveEmployees = activeEmployees.filter((item) => coveredIds.has(item.id)).length;
+    const unassigned = activeEmployees.length - coveredActiveEmployees;
+    const published = profiles.filter((item) => item.is_published && activeCards.some((c) => c.id === item.card_id)).length;
+    const draftCount = profiles.filter((item) => !item.is_published).length;
+    const coverage = activeEmployees.length ? Math.round(coveredActiveEmployees / activeEmployees.length * 100) : 0;
+    byId("dash-employees").textContent = String(employees.length);
+    byId("dash-active-employees").textContent = activeEmployees.length + " active · " + (employees.length - activeEmployees.length) + " inactive/archived";
+    byId("dash-coverage").textContent = coverage + "%";
+    byId("dash-coverage-detail").textContent = coveredActiveEmployees + " of " + activeEmployees.length + " active employees have an active card";
+    byId("dash-coverage-bar").style.width = coverage + "%";
+    byId("dash-active-cards").textContent = String(activeCards.length);
+    byId("dash-inactive-cards").textContent = inactiveCards.length + " inactive · " + cards.length + " total allocations";
+    byId("dash-published").textContent = String(published);
+    byId("dash-drafts").textContent = draftCount + " unpublished profiles · active cards only counted";
+    const items = [];
+    if (!employees.length) items.push({ text: "Add your first employee to start building workforce coverage.", action: "employees", label: "Add employee" });
+    if (unassigned > 0) items.push({ text: unassigned + " active employee" + (unassigned === 1 ? " has" : "s have") + " no active digital card.", action: "employees", label: "Review employees" });
+    if (inactiveCards.length) items.push({ text: inactiveCards.length + " card allocation" + (inactiveCards.length === 1 ? " is" : "s are") + " inactive.", action: "cards", label: "Review cards" });
+    const unpublishedCards = cards.filter((item) => item.status === "active" && !profiles.some((p) => p.card_id === item.id && p.is_published));
+    if (unpublishedCards.length) items.push({ text: unpublishedCards.length + " active card" + (unpublishedCards.length === 1 ? " has" : "s have") + " no published public profile.", action: "cards", label: "Prepare profiles" });
+    if (!items.length) items.push({ text: "All active employees have active cards and profiles are published.", action: "cards", label: "View cards" });
+    const container = byId("dashboard-insights"); container.replaceChildren();
+    items.forEach((item) => {
+      const row = document.createElement("div"); row.className = "insight-row";
+      const copy = document.createElement("p"); copy.textContent = item.text;
+      const action = document.createElement("button"); action.type = "button"; action.className = "text-action"; action.textContent = item.label;
+      action.addEventListener("click", () => showView(item.action)); row.append(copy, action); container.appendChild(row);
+    });
   }
 
   async function loadEmployees() {
@@ -163,6 +227,34 @@
     table.append(head, body); tableWrap.appendChild(table); list.appendChild(tableWrap);
   }
 
+  async function loadContacts() {
+    const membership = memberships.find((item) => item.organization.id === byId("org-select").value);
+    if (!membership) return;
+    const list = byId("contacts-list"); list.replaceChildren();
+    const { data, error } = await client.from("card_contacts")
+      .select("full_name, company_name, email, phone, contact_type, created_at")
+      .eq("organization_id", membership.organization.id).order("created_at", { ascending: false });
+    if (error) throw error;
+    const heading = document.createElement("div"); heading.className = "employee-list-heading";
+    const title = document.createElement("h2"); title.textContent = "Saved contacts";
+    const count = document.createElement("span"); count.textContent = data.length + (data.length === 1 ? " contact" : " contacts");
+    heading.append(title, count); list.appendChild(heading);
+    if (!data.length) {
+      const empty = document.createElement("p"); empty.className = "muted empty-state";
+      empty.textContent = "No contacts have been saved from your organization’s published cards yet."; list.appendChild(empty); return;
+    }
+    const wrap = document.createElement("div"); wrap.className = "table-wrap";
+    const table = document.createElement("table"); const head = document.createElement("thead"); const tr = document.createElement("tr");
+    ["Name", "Company", "Email", "Phone", "Type", "Received"].forEach((label) => { const th = document.createElement("th"); th.scope = "col"; th.textContent = label; tr.appendChild(th); });
+    head.appendChild(tr); const body = document.createElement("tbody");
+    data.forEach((contact) => {
+      const row = document.createElement("tr");
+      [contact.full_name, contact.company_name || "—", contact.email, contact.phone, contact.contact_type, new Date(contact.created_at).toLocaleString()].forEach((value) => { const td = document.createElement("td"); td.textContent = value; row.appendChild(td); });
+      body.appendChild(row);
+    });
+    table.append(head, body); wrap.appendChild(table); list.appendChild(wrap);
+  }
+
   async function loadCards() {
     const membership = memberships.find((item) => item.organization.id === byId("org-select").value);
     if (!membership) return;
@@ -215,7 +307,7 @@
           profileButton.addEventListener("click", () => editPublicProfile(card, profile)); actionCell.appendChild(profileButton);
           if (profile?.is_published && card.status === "active") {
             const view = document.createElement("a"); view.className = "button quiet row-action"; view.textContent = "View";
-            view.href = "public-card.html?slug=" + encodeURIComponent(card.card_slug); view.target = "_blank"; view.rel = "noopener noreferrer"; actionCell.appendChild(view);
+            view.href = "Essential.html?card=" + encodeURIComponent(card.card_slug); view.target = "_blank"; view.rel = "noopener noreferrer"; actionCell.appendChild(view);
           }
           const toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "button quiet row-action";
           toggle.textContent = card.status === "active" ? "Deactivate" : "Activate";
@@ -398,6 +490,7 @@
   byId("overview-nav").addEventListener("click", () => showView("overview"));
   byId("employees-nav").addEventListener("click", () => showView("employees"));
   byId("cards-nav").addEventListener("click", () => showView("cards"));
+  byId("contacts-nav").addEventListener("click", () => showView("contacts"));
   byId("add-employee-toggle").addEventListener("click", () => { byId("employee-form").hidden = false; byId("employee-code").focus(); });
   byId("cancel-employee").addEventListener("click", resetEmployeeForm);
   byId("employee-form").addEventListener("submit", async (event) => {

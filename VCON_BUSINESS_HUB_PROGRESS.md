@@ -9,11 +9,12 @@ Last reviewed: 2026-12-11 (both policy migrations reported applied to Supabase)
 | Existing portfolio website | Present, not runtime-verified | Static HTML pages and shared assets/scripts; no test harness available. |
 | Individual digital card display | Partially functional | `assets/js/profile.js` renders profile from localStorage/defaults; no hosted per-user storage. |
 | Card editor | Partially functional | `edit-profile.html` and `assets/js/profile-editor.js` provide browser-local editing; no sign-in or shared publishing. |
-| Business Hub dashboard / KPIs | Not implemented | No `/business` route, dashboard, API, or analytics persistence found. |
+| Business Hub dashboard / KPIs | Partially implemented with live operational metrics | Overview now calculates tenant-scoped workforce, active-card coverage, card status, published profiles, and next actions. Visits/leads/ROI remain unavailable until real tracking exists. |
 | Employees, orgs, departments, branches | Partially implemented | Organization-scoped list and owner/admin create/edit flows use the existing RLS-protected table; filtering, pagination, departments, branches, and invites remain pending. |
 | Auth, roles, tenant isolation | Partially implemented | New Business Hub entry uses Supabase email/password auth and RLS-backed membership reads; owner bootstrap invokes database RPC. Cross-tenant behavior still requires two-user runtime verification. |
 | Business Hub shell | Partially implemented | `business.html` provides responsive authenticated workspace and organization selector; Employees module now has list/create flows. |
-| Digital card management | Partially implemented; profile RPC repair reported applied | Allocation/status and public profile editor/page exist; user reports repair SQL succeeded. Runtime profile/image/public visibility checks remain pending. |
+| Digital card management | Partially implemented; profile RPC repair reported applied | Allocation/status and public profile editor exist. Hub card View opens `Essential.html` and uses the shared card renderer with public Supabase fields; runtime visibility checks remain pending. |
+| Card contact capture / phonebook | Partially implemented; company field migration pending | Popup and phonebook UI now include company name. Apply `202612220005_contact_company_name.sql`; CAPTCHA/rate limiting and runtime access checks remain pending. |
 | Digital card organization management | Not implemented | Existing individual editor is not organization administration. |
 | Physical NFC assets, leads, campaigns, approvals, billing | Not implemented | No corresponding application modules or APIs found. |
 | Automated tests | Blocked by repository setup | No package manifest/test runner; live RLS policies remain unverified. |
@@ -37,10 +38,16 @@ Last reviewed: 2026-12-11 (both policy migrations reported applied to Supabase)
 - Added owner/admin employee edit flow; update requests filter by both employee ID and selected organization ID.
 - Added `supabase/migrations/202612220001_digital_cards.sql` and a Cards module for organization-scoped allocations, active/inactive status, and owner/admin management. Card records are not connected to public profile rendering.
 - User reports successful application of the digital-card migration; runtime table/policy behavior remains unverified.
-- Added public-safe profile fields, owner/admin editor with explicit publish toggle and compressed optional profile image, and `public-card.html`. Anonymous lookup uses an RPC that returns only published profiles linked to active cards; employee/private records are not exposed. Follow-up migration is pending.
+- Added public-safe profile fields, owner/admin editor with explicit publish toggle and compressed optional profile image. Anonymous lookup uses an RPC that returns only published profiles linked to active cards; employee/private records are not exposed. Profile RPC repair reported applied.
+- Routed Business Hub published-card View links to `Essential.html?card=<slug>` and loaded the approved Supabase profile into the existing `DigitalCardProfile` renderer; standalone public-card page remains as a legacy fallback.
+- Replaced the generic overview with tenant-scoped live operational KPIs, card coverage calculation, readiness actions linking to the relevant modules, and an explicit analytics-not-connected state. No synthetic figures are displayed.
+- Added an Essential-template contact popup for published Hub cards, explicit consent and lead/client/opportunity classification, honeypot submission, a server-side validation RPC, and a RLS-protected phonebook. Org owners/admins can read the organization phonebook; authenticated cardholders matching active employee company email can read contacts for their active cards.
+- Contact capture requires `202612220004_card_contacts.sql`; anonymous submission still needs production CAPTCHA/rate limiting controls.
+- User reports successful application of `202612220004_card_contacts.sql`; runtime behavior remains unverified.
+- Added optional company-name capture and phonebook display with an additive RPC/schema migration `202612220005_contact_company_name.sql`; not yet applied.
 - User reported PostgreSQL error 42P13 while applying profile migration because the lookup RPC already exists with an older OUT row shape. Added an idempotent column/RPC repair migration; not yet applied.
 - User reports `202612220003_public_card_picture_rpc_repair.sql` succeeded; runtime profile/image/public visibility checks remain pending.
 
 ## Remaining blockers
 
-Verify public profile editing and image display. Test unpublished/inactive card denial and published active card visibility, then exercise RLS with two users in separate organizations. Configure Supabase Auth email-confirmation/redirect settings for deployed site. Employee import/export, department/branch assignment, hosting, and automated test harness remain pending. Existing static portfolio/card pages are unchanged.
+Test contact submission and phonebook visibility with owner/admin and matching cardholder accounts; verify other tenants cannot read contacts. Add CAPTCHA/server-side rate limiting before production exposure. Test consent validation and unpublished/inactive rejection. Employee import/export, department/branch assignment, hosting, and automated test harness remain pending. Existing static portfolio/card pages are unchanged.

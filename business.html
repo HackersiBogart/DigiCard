@@ -8,6 +8,7 @@
   <title>VCON Business Hub</title>
   <link rel="stylesheet" href="assets/css/business.css">
   <link rel="stylesheet" href="assets/css/business-employees.css">
+  <link rel="stylesheet" href="assets/css/business-dashboard.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="assets/js/business.js"></script>
 </head>
@@ -39,14 +40,22 @@
         <div class="user-tools"><span id="user-email"></span><button id="signout" class="button quiet" type="button">Sign out</button></div>
       </header>
       <div class="workspace-body">
-        <aside class="sidebar"><p class="eyebrow">WORKSPACE</p><button class="nav-item selected" id="overview-nav" type="button">Overview</button><button class="nav-item" id="employees-nav" type="button">Employees</button><button class="nav-item" id="cards-nav" type="button">Digital cards</button></aside>
+        <aside class="sidebar"><p class="eyebrow">WORKSPACE</p><button class="nav-item selected" id="overview-nav" type="button">Overview</button><button class="nav-item" id="employees-nav" type="button">Employees</button><button class="nav-item" id="cards-nav" type="button">Digital cards</button><button class="nav-item" id="contacts-nav" type="button">Phonebook</button></aside>
         <section class="content">
           <div class="page-heading"><div><p class="eyebrow">ORGANIZATION</p><h1 id="org-heading">Your workspace</h1><p class="muted">Manage organization access and get ready for employee and card management.</p></div><select id="org-select" aria-label="Select organization"></select></div>
           <div id="empty-org" class="panel" hidden><h2>Create your organization</h2><p class="muted">You’ll become its owner. Organization membership is enforced by database policies.</p><form id="org-form" class="org-form"><label for="org-name">Organization name</label><input id="org-name" name="name" required maxlength="160"><label for="org-slug">Workspace URL name</label><input id="org-slug" name="slug" required maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-describedby="slug-hint"><small id="slug-hint">Lowercase letters, numbers, and hyphens.</small><button class="button primary" type="submit">Create organization</button></form></div>
           <div id="org-summary" hidden>
-            <div class="welcome panel"><div><p class="eyebrow">BUSINESS HUB FOUNDATION</p><h2 id="welcome-title">Workspace ready</h2><p class="muted">Authentication and organization access are connected.</p></div><span class="status-pill">Connected</span></div>
-            <div class="cards-grid"><article class="metric panel"><span>Organization</span><strong id="metric-org">—</strong><small>Tenant workspace</small></article><article class="metric panel"><span>Your role</span><strong id="metric-role">—</strong><small>Organization membership</small></article><article class="metric panel"><span>Employees</span><strong>Not available</strong><small>Management UI is not implemented yet</small></article></div>
-            <div class="panel next-panel"><h2>What’s next</h2><p>Employee management and organization digital-card management are the next implementation modules. Analytics will remain unavailable until real events are collected.</p></div>
+            <div class="welcome panel"><div><p class="eyebrow">COMPANY SNAPSHOT</p><h2 id="welcome-title">Workspace overview</h2><p class="muted">Live workforce and digital identity readiness for your organization.</p></div><span class="status-pill">Live data</span></div>
+            <div class="cards-grid dashboard-metrics">
+              <article class="metric panel"><span>Employees</span><strong id="dash-employees">—</strong><small id="dash-active-employees">Loading workforce…</small></article>
+              <article class="metric panel"><span>Card coverage</span><strong id="dash-coverage">—</strong><small id="dash-coverage-detail">Loading assignments…</small><div class="mini-track"><span id="dash-coverage-bar"></span></div></article>
+              <article class="metric panel"><span>Active cards</span><strong id="dash-active-cards">—</strong><small id="dash-inactive-cards">Loading card status…</small></article>
+              <article class="metric panel"><span>Published profiles</span><strong id="dash-published">—</strong><small id="dash-drafts">Loading publishing status…</small></article>
+            </div>
+            <div class="dashboard-grid">
+              <section class="panel insight-panel"><div class="panel-heading"><div><p class="eyebrow">NEXT ACTIONS</p><h2>Readiness checklist</h2></div></div><div id="dashboard-insights" class="insights-list"><p class="muted">Calculating organization readiness…</p></div></section>
+              <section class="panel metric-context"><p class="eyebrow">MEASUREMENT</p><h2>Engagement analytics</h2><p>Visits, contact downloads, leads, and campaign results will appear when event tracking is implemented. No engagement or ROI figures are estimated here.</p><span class="coming-chip">Event tracking not connected</span></section>
+            </div>
           </div>
           <section id="employees-view" hidden>
             <div class="page-heading"><div><p class="eyebrow">PEOPLE</p><h1>Employees</h1><p class="muted">Employee records are scoped to the selected organization.</p></div><button id="add-employee-toggle" class="button primary compact-button" type="button">Add employee</button></div>
@@ -92,6 +101,10 @@
               <div class="form-actions"><button id="cancel-profile" type="button" class="button quiet">Cancel</button><button type="submit" class="button primary compact-button">Save profile</button></div>
             </form>
             <div id="card-list" class="panel employee-list"><p class="muted">Open Digital cards to load allocations.</p></div>
+          </section>
+          <section id="contacts-view" hidden>
+            <div class="page-heading"><div><p class="eyebrow">RELATIONSHIPS</p><h1>Phonebook</h1><p class="muted">Contacts saved from your organization’s published cards.</p></div></div>
+            <div id="contacts-list" class="panel employee-list"><p class="muted">Open Phonebook to load contacts.</p></div>
           </section>
           <p id="workspace-message" class="notice" role="status" aria-live="polite"></p>
         </section>
