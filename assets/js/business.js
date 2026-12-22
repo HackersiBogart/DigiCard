@@ -1,6 +1,22 @@
 (function () {
   "use strict";
 
+  const authMessage = document.getElementById("auth-message");
+  if (window.location.protocol === "file:") {
+    document.getElementById("loading").hidden = true;
+    document.getElementById("auth-view").hidden = false;
+    authMessage.textContent = "This page must be opened from a local web server, not directly as a file. Start Live Server in VS Code and open the served /business.html URL.";
+    authMessage.classList.add("error");
+    return;
+  }
+  if (!window.supabase || typeof window.supabase.createClient !== "function") {
+    document.getElementById("loading").hidden = true;
+    document.getElementById("auth-view").hidden = false;
+    authMessage.textContent = "Could not load the Supabase client library. Check your internet connection or CDN access, then reload.";
+    authMessage.classList.add("error");
+    return;
+  }
+
   // Supabase publishable key is intended for browser use; database RLS is the security boundary.
   const SUPABASE_URL = "https://hcefpqlcrxyjapcevqek.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_GnQ0ujMEu4DR3zEkTWCQXA_DFdmtB5f";
@@ -13,6 +29,8 @@
   const loading = byId("loading");
   let authMode = "signin";
   let memberships = [];
+  let activeView = "overview";
+  let profileAvatarData = null;
 
   function message(target, text, error) {
     target.textContent = text || "";
@@ -65,6 +83,249 @@
     byId("welcome-title").textContent = "Welcome to " + current.organization.name;
     byId("metric-org").textContent = current.organization.name;
     byId("metric-role").textContent = current.role;
+    byId("add-employee-toggle").hidden = !["owner", "admin"].includes(current.role);
+    if (activeView === "employees") loadEmployees().catch((error) => message(byId("workspace-message"), error.message, true));
+    if (activeView === "cards") loadCards().catch((error) => message(byId("workspace-message"), error.message, true));
+  }
+
+  function showView(view) {
+    activeView = view;
+    const hasOrg = memberships.length > 0;
+    byId("org-summary").hidden = !hasOrg || view !== "overview";
+    byId("employees-view").hidden = !hasOrg || view !== "employees";
+    byId("cards-view").hidden = !hasOrg || view !== "cards";
+    byId("empty-org").hidden = hasOrg;
+    byId("overview-nav").classList.toggle("selected", view === "overview");
+    byId("employees-nav").classList.toggle("selected", view === "employees");
+    byId("cards-nav").classList.toggle("selected", view === "cards");
+    byId("org-heading").textContent = view === "employees" ? "Employees" : (memberships.find((item) => item.organization.id === byId("org-select").value)?.organization.name || "Your workspace");
+    if (hasOrg && view === "employees") loadEmployees().catch((error) => message(byId("workspace-message"), error.message, true));
+    if (hasOrg && view === "cards") loadCards().catch((error) => message(byId("workspace-message"), error.message, true));
+  }
+
+  async function loadEmployees() {
+    const membership = memberships.find((item) => item.organization.id === byId("org-select").value);
+    if (!membership) return;
+    const list = byId("employee-list");
+    list.replaceChildren();
+    const loadingText = document.createElement("p");
+    loadingText.className = "muted";
+    loadingText.textContent = "Loading employees…";
+    list.appendChild(loadingText);
+    const { data, error } = await client.from("employees")
+      .select("id, employee_code, first_name, last_name, job_title, company_email, status")
+      .eq("organization_id", membership.organization.id)
+      .order("last_name", { ascending: true });
+    if (error) throw error;
+    list.replaceChildren();
+    const heading = document.createElement("div");
+    heading.className = "employee-list-heading";
+    const title = document.createElement("h2");
+    title.textContent = "Employee directory";
+    const count = document.createElement("span");
+    count.textContent = String(data.length) + (data.length === 1 ? " employee" : " employees");
+    heading.append(title, count);
+    list.appendChild(heading);
+    if (!data.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted empty-state";
+      empty.textContent = "No employees yet. Add an employee to start your organization directory.";
+      list.appendChild(empty);
+      return;
+    }
+    const tableWrap = document.createElement("div");
+    tableWrap.className = "table-wrap";
+    const table = document.createElement("table");
+    const head = document.createElement("thead");
+    const header = document.createElement("tr");
+    ["Employee ID", "Name", "Job title", "Company email", "Status", "Actions"].forEach((label) => {
+      const th = document.createElement("th"); th.scope = "col"; th.textContent = label; header.appendChild(th);
+    });
+    head.appendChild(header);
+    const body = document.createElement("tbody");
+    data.forEach((employee) => {
+      const row = document.createElement("tr");
+      [employee.employee_code, [employee.first_name, employee.last_name].filter(Boolean).join(" "), employee.job_title || "—", employee.company_email || "—", employee.status].forEach((value, index) => {
+        const cell = document.createElement("td"); cell.textContent = value;
+        if (index === 4) { const badge = document.createElement("span"); badge.className = "employee-status " + employee.status; badge.textContent = value; cell.replaceChildren(badge); }
+        row.appendChild(cell);
+      });
+      const actions = document.createElement("td");
+      if (["owner", "admin"].includes(membership.role)) {
+        const edit = document.createElement("button");
+        edit.type = "button"; edit.className = "button quiet row-action"; edit.textContent = "Edit";
+        edit.addEventListener("click", () => editEmployee(employee));
+        actions.appendChild(edit);
+      } else actions.textContent = "—";
+      row.appendChild(actions);
+      body.appendChild(row);
+    });
+    table.append(head, body); tableWrap.appendChild(table); list.appendChild(tableWrap);
+  }
+
+  async function loadCards() {
+    const membership = memberships.find((item) => item.organization.id === byId("org-select").value);
+    if (!membership) return;
+    const list = byId("card-list");
+    list.replaceChildren();
+    const { data: cards, error } = await client.from("digital_cards")
+      .select("id, organization_id, employee_id, card_slug, status, created_at")
+      .eq("organization_id", membership.organization.id)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    const employeeIds = [...new Set((cards || []).map((card) => card.employee_id))];
+    let employees = [];
+    if (employeeIds.length) {
+      const result = await client.from("employees").select("id, first_name, last_name, employee_code")
+        .eq("organization_id", membership.organization.id).in("id", employeeIds);
+      if (result.error) throw result.error;
+      employees = result.data || [];
+    }
+    const employeeById = new Map(employees.map((employee) => [employee.id, employee]));
+    const profileResult = cards.length ? await client.from("digital_card_profiles")
+      .select("card_id, is_published").eq("organization_id", membership.organization.id)
+      .in("card_id", cards.map((item) => item.id)) : { data: [], error: null };
+    if (profileResult.error) throw profileResult.error;
+    const profileByCardId = new Map((profileResult.data || []).map((profile) => [profile.card_id, profile]));
+    const canManage = ["owner", "admin"].includes(membership.role);
+    byId("add-card-toggle").hidden = !canManage;
+    const heading = document.createElement("div"); heading.className = "employee-list-heading";
+    const title = document.createElement("h2"); title.textContent = "Card allocations";
+    const count = document.createElement("span"); count.textContent = String(cards.length) + (cards.length === 1 ? " card" : " cards");
+    heading.append(title, count); list.appendChild(heading);
+    if (!cards.length) {
+      const empty = document.createElement("p"); empty.className = "muted empty-state";
+      empty.textContent = "No digital cards assigned yet."; list.appendChild(empty);
+    } else {
+      const wrap = document.createElement("div"); wrap.className = "table-wrap";
+      const table = document.createElement("table");
+      const thead = document.createElement("thead"); const head = document.createElement("tr");
+      ["Employee", "Employee ID", "Card URL name", "Status", "Action"].forEach((label) => { const th = document.createElement("th"); th.scope = "col"; th.textContent = label; head.appendChild(th); });
+      thead.appendChild(head); const tbody = document.createElement("tbody");
+      cards.forEach((card) => {
+        const employee = employeeById.get(card.employee_id);
+        const row = document.createElement("tr");
+        [employee ? [employee.first_name, employee.last_name].join(" ") : "Employee unavailable", employee ? employee.employee_code : "—", card.card_slug].forEach((value) => { const td = document.createElement("td"); td.textContent = value; row.appendChild(td); });
+        const statusCell = document.createElement("td"); const badge = document.createElement("span"); badge.className = "employee-status " + card.status; badge.textContent = card.status; statusCell.appendChild(badge); row.appendChild(statusCell);
+        const actionCell = document.createElement("td");
+        if (canManage) {
+          const profileButton = document.createElement("button"); profileButton.type = "button"; profileButton.className = "button quiet row-action";
+          const profile = profileByCardId.get(card.id);
+          profileButton.textContent = profile?.is_published ? "Edit profile · Published" : "Edit profile";
+          profileButton.addEventListener("click", () => editPublicProfile(card, profile)); actionCell.appendChild(profileButton);
+          if (profile?.is_published && card.status === "active") {
+            const view = document.createElement("a"); view.className = "button quiet row-action"; view.textContent = "View";
+            view.href = "public-card.html?slug=" + encodeURIComponent(card.card_slug); view.target = "_blank"; view.rel = "noopener noreferrer"; actionCell.appendChild(view);
+          }
+          const toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "button quiet row-action";
+          toggle.textContent = card.status === "active" ? "Deactivate" : "Activate";
+          toggle.addEventListener("click", () => setCardStatus(card, membership)); actionCell.appendChild(toggle);
+        } else actionCell.textContent = "—";
+        row.appendChild(actionCell); tbody.appendChild(row);
+      });
+      table.append(thead, tbody); wrap.appendChild(table); list.appendChild(wrap);
+    }
+    const { data: activeEmployees, error: employeesError } = await client.from("employees")
+      .select("id, first_name, last_name, employee_code").eq("organization_id", membership.organization.id).eq("status", "active").order("last_name");
+    if (employeesError) throw employeesError;
+    const employeeSelect = byId("card-employee"); employeeSelect.replaceChildren();
+    (activeEmployees || []).forEach((employee) => {
+      const option = document.createElement("option"); option.value = employee.id;
+      option.textContent = [employee.employee_code, employee.first_name, employee.last_name].join(" · "); employeeSelect.appendChild(option);
+    });
+    byId("add-card-toggle").disabled = !activeEmployees?.length;
+    byId("add-card-toggle").title = activeEmployees?.length ? "Assign a card" : "Add an active employee before assigning a card";
+  }
+
+  async function editPublicProfile(card, existing) {
+    let profile = existing;
+    if (existing) {
+      const result = await client.from("digital_card_profiles").select("*")
+        .eq("card_id", card.id).eq("organization_id", card.organization_id).maybeSingle();
+      if (result.error) { message(byId("workspace-message"), result.error.message, true); return; }
+      profile = result.data;
+    }
+    byId("profile-card-id").value = card.id;
+    byId("profile-name").value = profile?.display_name || "";
+    byId("profile-job").value = profile?.job_title || "";
+    byId("profile-company").value = profile?.company_name || "";
+    byId("profile-email").value = profile?.public_email || "";
+    byId("profile-phone").value = profile?.public_phone || "";
+    byId("profile-website").value = profile?.website_url || "";
+    byId("profile-bio").value = profile?.biography || "";
+    profileAvatarData = profile?.avatar_data || null;
+    renderProfilePicture();
+    byId("profile-published").checked = Boolean(profile?.is_published);
+    byId("public-profile-form").hidden = false;
+    byId("profile-name").focus();
+  }
+
+  function renderProfilePicture() {
+    const preview = byId("profile-picture-preview");
+    const remove = byId("remove-profile-picture");
+    preview.hidden = !profileAvatarData;
+    remove.hidden = !profileAvatarData;
+    if (profileAvatarData) preview.src = profileAvatarData;
+    else preview.removeAttribute("src");
+  }
+
+  function compressProfilePicture(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) { reject(new Error("Choose a JPG, PNG, or WebP image.")); return; }
+      if (file.size > 8 * 1024 * 1024) { reject(new Error("Choose an image smaller than 8 MB.")); return; }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read that image."));
+      reader.onload = () => {
+        const image = new Image();
+        image.onerror = () => reject(new Error("That image could not be decoded."));
+        image.onload = () => {
+          const scale = Math.min(1, 512 / Math.max(image.naturalWidth, image.naturalHeight));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+          canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+          let quality = 0.82;
+          let result = canvas.toDataURL("image/jpeg", quality);
+          while (result.length > 240000 && quality > 0.35) { quality -= 0.1; result = canvas.toDataURL("image/jpeg", quality); }
+          if (result.length > 240000) { reject(new Error("That image is too detailed to fit. Choose a smaller image.")); return; }
+          resolve(result);
+        };
+        image.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function setCardStatus(card, membership) {
+    const nextStatus = card.status === "active" ? "inactive" : "active";
+    message(byId("workspace-message"), "", false);
+    const { error } = await client.from("digital_cards").update({ status: nextStatus })
+      .eq("id", card.id).eq("organization_id", membership.organization.id);
+    if (error) { message(byId("workspace-message"), error.message, true); return; }
+    await loadCards();
+    message(byId("workspace-message"), "Card " + (nextStatus === "active" ? "activated." : "deactivated."), false);
+  }
+
+  function editEmployee(employee) {
+    byId("employee-form-title").textContent = "Edit employee";
+    byId("save-employee").textContent = "Save changes";
+    byId("employee-record-id").value = employee.id;
+    byId("employee-code").value = employee.employee_code;
+    byId("employee-first").value = employee.first_name;
+    byId("employee-last").value = employee.last_name;
+    byId("employee-title").value = employee.job_title || "";
+    byId("employee-email").value = employee.company_email || "";
+    byId("employee-status").value = employee.status;
+    byId("employee-form").hidden = false;
+    byId("employee-code").focus();
+  }
+
+  function resetEmployeeForm() {
+    byId("employee-form").reset();
+    byId("employee-record-id").value = "";
+    byId("employee-form-title").textContent = "Add employee";
+    byId("save-employee").textContent = "Save employee";
+    byId("employee-form").hidden = true;
   }
 
   byId("signin-tab").addEventListener("click", () => setAuthMode("signin"));
@@ -134,6 +395,94 @@
     }
   });
   byId("org-select").addEventListener("change", renderOrganization);
+  byId("overview-nav").addEventListener("click", () => showView("overview"));
+  byId("employees-nav").addEventListener("click", () => showView("employees"));
+  byId("cards-nav").addEventListener("click", () => showView("cards"));
+  byId("add-employee-toggle").addEventListener("click", () => { byId("employee-form").hidden = false; byId("employee-code").focus(); });
+  byId("cancel-employee").addEventListener("click", resetEmployeeForm);
+  byId("employee-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const membership = memberships.find((item) => item.organization.id === byId("org-select").value);
+    if (!membership) return;
+    const submit = event.currentTarget.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    message(byId("workspace-message"), "", false);
+    try {
+      const row = {
+        organization_id: membership.organization.id,
+        employee_code: byId("employee-code").value.trim(),
+        first_name: byId("employee-first").value.trim(),
+        last_name: byId("employee-last").value.trim(),
+        job_title: byId("employee-title").value.trim() || null,
+        company_email: byId("employee-email").value.trim() || null,
+        status: byId("employee-status").value
+      };
+      const recordId = byId("employee-record-id").value;
+      const { error } = recordId
+        ? await client.from("employees").update(row).eq("id", recordId).eq("organization_id", membership.organization.id)
+        : await client.from("employees").insert(row);
+      if (error) throw error;
+      resetEmployeeForm();
+      await loadEmployees();
+      message(byId("workspace-message"), recordId ? "Employee updated." : "Employee added.", false);
+    } catch (error) {
+      message(byId("workspace-message"), error.message || "Unable to save employee.", true);
+    } finally { submit.disabled = false; }
+  });
+  byId("add-card-toggle").addEventListener("click", () => { byId("card-form").hidden = false; byId("card-slug").focus(); });
+  byId("cancel-card").addEventListener("click", () => { byId("card-form").reset(); byId("card-form").hidden = true; });
+  byId("cancel-profile").addEventListener("click", () => { byId("public-profile-form").reset(); byId("public-profile-form").hidden = true; });
+  byId("profile-picture").addEventListener("change", async (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    try { profileAvatarData = await compressProfilePicture(file); renderProfilePicture(); message(byId("workspace-message"), "Picture ready. Save the profile to store it.", false); }
+    catch (error) { event.target.value = ""; message(byId("workspace-message"), error.message, true); }
+  });
+  byId("remove-profile-picture").addEventListener("click", () => { profileAvatarData = null; byId("profile-picture").value = ""; renderProfilePicture(); });
+  byId("card-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const membership = memberships.find((item) => item.organization.id === byId("org-select").value);
+    if (!membership) return;
+    const submit = event.currentTarget.querySelector('button[type="submit"]'); submit.disabled = true;
+    message(byId("workspace-message"), "", false);
+    try {
+      const { error } = await client.from("digital_cards").insert({
+        organization_id: membership.organization.id,
+        employee_id: byId("card-employee").value,
+        card_slug: byId("card-slug").value.trim().toLowerCase()
+      });
+      if (error) throw error;
+      byId("card-form").reset(); byId("card-form").hidden = true;
+      await loadCards(); message(byId("workspace-message"), "Digital card assigned.", false);
+    } catch (error) { message(byId("workspace-message"), error.message || "Unable to assign card.", true); }
+    finally { submit.disabled = false; }
+  });
+  byId("public-profile-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const membership = memberships.find((item) => item.organization.id === byId("org-select").value);
+    if (!membership) return;
+    const submit = event.currentTarget.querySelector('button[type="submit"]'); submit.disabled = true;
+    try {
+      const { error } = await client.from("digital_card_profiles").upsert({
+        organization_id: membership.organization.id,
+        card_id: byId("profile-card-id").value,
+        display_name: byId("profile-name").value.trim(),
+        job_title: byId("profile-job").value.trim(),
+        company_name: byId("profile-company").value.trim(),
+        biography: byId("profile-bio").value.trim(),
+        avatar_data: profileAvatarData,
+        public_email: byId("profile-email").value.trim(),
+        public_phone: byId("profile-phone").value.trim(),
+        website_url: byId("profile-website").value.trim(),
+        is_published: byId("profile-published").checked,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "card_id" });
+      if (error) throw error;
+      byId("public-profile-form").reset(); byId("public-profile-form").hidden = true;
+      await loadCards(); message(byId("workspace-message"), "Public profile saved.", false);
+    } catch (error) { message(byId("workspace-message"), error.message || "Unable to save profile.", true); }
+    finally { submit.disabled = false; }
+  });
   byId("signout").addEventListener("click", async () => {
     const { error } = await client.auth.signOut();
     if (error) message(byId("workspace-message"), error.message, true);
