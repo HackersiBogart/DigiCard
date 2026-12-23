@@ -1,6 +1,6 @@
 # VCON Business Hub — Progress Tracker
 
-Last reviewed: 2026-12-11 (both policy migrations reported applied to Supabase)
+Last reviewed: 2026-12-23 (OCR capture phase added; browser runtime validation pending)
 
 ## Status summary
 
@@ -15,6 +15,7 @@ Last reviewed: 2026-12-11 (both policy migrations reported applied to Supabase)
 | Business Hub shell | Partially implemented | `business.html` provides responsive authenticated workspace and organization selector; Employees module now has list/create flows. |
 | Digital card management | Partially implemented; profile RPC repair reported applied | Allocation/status and public profile editor exist. Hub card View opens `Essential.html` and uses the shared card renderer with public Supabase fields; runtime visibility checks remain pending. |
 | Card contact capture / phonebook | Phase 1 migration reported applied; runtime checks pending | CRUD form, details, soft delete, optional photo, professional/contact fields, and tenant RLS migration added. |
+| Phonebook business-card OCR | Phases 1–2 implemented in source; runtime verification pending | Manual-entry choice remains available; browser-local upload/camera capture and OCR are connected to editable field suggestions and duplicate review before Phonebook save. |
 | Digital card organization management | Not implemented | Existing individual editor is not organization administration. |
 | Physical NFC assets, leads, campaigns, approvals, billing | Not implemented | No corresponding application modules or APIs found. |
 | Automated tests | Blocked by repository setup | No package manifest/test runner; live RLS policies remain unverified. |
@@ -47,6 +48,10 @@ Last reviewed: 2026-12-11 (both policy migrations reported applied to Supabase)
 - Added optional company-name capture and phonebook display with an additive RPC/schema migration `202612220005_contact_company_name.sql`; not yet applied.
 - Added Phase 1 Phonebook CRUD migration and UI in `202612230001_phonebook_crud.sql`, including backward-compatible fields, owner/admin/cardholder policies, manual creation, detail view, edit, soft delete, and optional compressed photo.
 - User reports `202612230001_phonebook_crud.sql` succeeded; CRUD and authorization behavior still need browser verification.
+- Added an incremental Phonebook scanner entry point with image upload/camera capture, front/back preview, resolution/type/size validation, browser-local English OCR, progress/cancel, and raw-text review/copy. Tesseract.js and its language data are lazily loaded from jsDelivr; image pixels are not uploaded by this UI. Field mapping, duplicate detection, and saving scanned contacts are intentionally not included in this OCR capture phase.
+- OCR browser/device execution could not be verified in this environment; camera requires browser permission and a secure context (HTTPS or localhost), while OCR requires access to the CDN on first use.
+- Connected extracted OCR text to conservative, editable suggestions for name, title, company, email, phone, website, and LinkedIn; all fields remain user-editable and must be confirmed in the existing Phonebook form. Added an organization-scoped duplicate check by email, normalized phone, and name+company; user can view, explicitly update, create separately, or cancel. Updating an existing match is an explicit choice, never an automatic merge.
+- Duplicate matching depends on current rows returned by the authenticated organization-scoped `card_contacts` query and remains subject to existing RLS. Runtime validation of OCR parsing, persistence, and tenant isolation is pending.
 - User reported PostgreSQL error 42P13 while applying profile migration because the lookup RPC already exists with an older OUT row shape. Added an idempotent column/RPC repair migration; not yet applied.
 - User reports `202612220003_public_card_picture_rpc_repair.sql` succeeded; runtime profile/image/public visibility checks remain pending.
 

@@ -33,6 +33,12 @@
   let profileAvatarData = null;
   let contactsCache = [];
   let contactPhotoData = null;
+  let ocrWorker = null;
+  let ocrStream = null;
+  let ocrCancelled = false;
+  let ocrRunning = false;
+  const ocrImages = new Map();
+  let duplicateChoiceResolve = null;
 
   function message(target, text, error) {
     target.textContent = text || "";
@@ -282,6 +288,40 @@
     message(byId("contact-form-message"), "", false); byId("contact-editor-dialog").showModal();
   }
 
+  function prefillContactFromOcr(raw) {
+    const text = raw.replace(/^---\s*(FRONT|BACK)\s*---\s*$/gim, "");
+    const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    const email = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || "";
+    const phone = text.match(/(?:\+?\d[\d().\s-]{7,}\d)/)?.[0]?.trim() || "";
+    const website = text.match(/(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+\.[a-z]{2,}(?:\/[^\s]*)?/i)?.[0] || "";
+    const linkedin = text.match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/[^\s]+/i)?.[0] || "";
+    const cleaned = lines.filter((line) => (!email || !line.includes(email)) && (!phone || !line.includes(phone)) && !/https?:\/\/|www\.|linkedin\.com/i.test(line));
+    const nameLine = cleaned.find((line) => /^[\p{L}][\p{L}'’.-]+(?:\s+[\p{L}][\p{L}'’.-]+){1,3}$/u.test(line) && line.length <= 70) || "";
+    const roleLine = cleaned.find((line) => /\b(CEO|CTO|CFO|COO|director|manager|president|founder|engineer|advisor|consultant|sales|marketing|designer|developer)\b/i.test(line) && line !== nameLine) || "";
+    const companyLine = cleaned.find((line) => line !== nameLine && line !== roleLine && /\b(inc\.?|llc|ltd\.?|corp\.?|company|group|technologies|solutions|studio|agency|co\.)\b/i.test(line)) || "";
+    openContactForm(null);
+    if (nameLine) { const parts = nameLine.split(/\s+/); byId("contact-first").value = parts.shift(); byId("contact-last").value = parts.join(" "); }
+    if (roleLine) byId("contact-job").value = roleLine;
+    if (companyLine) byId("contact-company").value = companyLine;
+    byId("contact-email").value = email; byId("contact-mobile").value = phone;
+    if (website) byId("contact-website").value = /^https?:\/\//i.test(website) ? website : "https://" + website;
+    if (linkedin) byId("contact-linkedin").value = /^https?:\/\//i.test(linkedin) ? linkedin : "https://" + linkedin;
+    message(byId("contact-form-message"), "OCR suggestions are editable. Verify every field before saving.", false);
+  }
+
+  function askDuplicateChoice(contact) {
+    const summary = [contactName(contact), contact.company_name, contact.email].filter(Boolean).join(" · ");
+    byId("contact-duplicate-summary").textContent = summary;
+    byId("contact-duplicate-dialog").showModal();
+    return new Promise((resolve) => { duplicateChoiceResolve = resolve; });
+  }
+
+  function finishDuplicateChoice(choice) {
+    byId("contact-duplicate-dialog").close();
+    const resolve = duplicateChoiceResolve; duplicateChoiceResolve = null;
+    if (resolve) resolve(choice);
+  }
+
   function renderContactPhoto() {
     const image = byId("contact-photo-preview");
     image.hidden = !contactPhotoData;
@@ -308,6 +348,97 @@
       byId("contact-details-dialog").close(); await loadContacts(); message(byId("workspace-message"), "Contact deleted.", false);
     };
     byId("contact-details-dialog").showModal();
+  }
+
+  function ensureOcrLibrary() {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+      script.async = true;
+      script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error("OCR library did not initialize."));
+      script.onerror = () => reject(new Error("Could not load the OCR library. Check your connection and try again."));
+      document.head.appendChild(script);
+    });
+  }
+
+  function renderOcrImages() {
+    const container = byId("ocr-image-previews"); container.replaceChildren();
+    ocrImages.forEach((item, side) => {
+      const tile = document.createElement("div"); tile.className = "ocr-image-tile";
+      const image = document.createElement("img"); image.src = item.preview; image.alt = "Business card " + side + " preview";
+      const label = document.createElement("span"); label.textContent = side === "front" ? "Front" : "Back";
+      const remove = document.createElement("button"); remove.type = "button"; remove.className = "button quiet"; remove.textContent = "Remove";
+      remove.addEventListener("click", () => { if (item.objectUrl) URL.revokeObjectURL(item.objectUrl); ocrImages.delete(side); renderOcrImages(); });
+      tile.append(image, label, remove); container.appendChild(tile);
+    });
+    byId("ocr-run").disabled = ocrImages.size === 0 || ocrRunning;
+  }
+
+  function setOcrImage(side, fileOrData) {
+    const previous = ocrImages.get(side);
+    if (previous?.objectUrl) URL.revokeObjectURL(previous.objectUrl);
+    if (fileOrData instanceof File) {
+      const objectUrl = URL.createObjectURL(fileOrData);
+      ocrImages.set(side, { source: fileOrData, preview: objectUrl, objectUrl });
+    } else ocrImages.set(side, { source: fileOrData, preview: fileOrData, objectUrl: null });
+    byId("ocr-result").value = ""; byId("ocr-copy").disabled = true; byId("ocr-review-contact").disabled = true; renderOcrImages();
+  }
+
+  function stopOcrCamera() {
+    if (ocrStream) ocrStream.getTracks().forEach((track) => track.stop());
+    ocrStream = null; byId("ocr-video").srcObject = null; byId("ocr-camera-panel").hidden = true;
+  }
+
+  async function closeOcrScanner() {
+    ocrCancelled = true;
+    stopOcrCamera();
+    if (ocrWorker) { try { await ocrWorker.terminate(); } catch (_) {} ocrWorker = null; }
+    ocrImages.forEach((item) => { if (item.objectUrl) URL.revokeObjectURL(item.objectUrl); });
+    ocrImages.clear(); renderOcrImages(); byId("ocr-scanner-dialog").close();
+  }
+
+  async function runOcr() {
+    if (!ocrImages.size || ocrRunning) return;
+    ocrRunning = true;
+    ocrCancelled = false;
+    const button = byId("ocr-run"); button.disabled = true;
+    byId("ocr-cancel").hidden = false; byId("ocr-progress-wrap").hidden = false;
+    byId("ocr-progress").value = 0; byId("ocr-result").value = "";
+    byId("ocr-copy").disabled = true; byId("ocr-review-contact").disabled = true;
+    message(byId("ocr-message"), "", false);
+    try {
+      const tesseract = await ensureOcrLibrary();
+      if (!byId("ocr-scanner-dialog").open || ocrCancelled) return;
+      if (!ocrWorker) ocrWorker = await tesseract.createWorker("eng", 1, { logger: (event) => {
+        if (event.status === "recognizing text") {
+          const pct = Math.round((event.progress || 0) * 100);
+          byId("ocr-progress").value = pct; byId("ocr-progress-label").textContent = "Recognizing text · " + pct + "%";
+        } else byId("ocr-progress-label").textContent = event.status || "Preparing OCR…";
+      } });
+      if (ocrCancelled || !byId("ocr-scanner-dialog").open) {
+        if (ocrWorker) { try { await ocrWorker.terminate(); } catch (_) {} ocrWorker = null; }
+        return;
+      }
+      let combined = ""; const total = ocrImages.size; let index = 0;
+      for (const [side, item] of ocrImages) {
+        if (ocrCancelled) return;
+        byId("ocr-progress-label").textContent = "Scanning " + side + " side · " + (index + 1) + " of " + total;
+        const result = await ocrWorker.recognize(item.source);
+        combined += (combined ? "\n\n" : "") + "--- " + side.toUpperCase() + " ---\n" + (result.data.text || "").trim();
+        index += 1;
+      }
+      byId("ocr-result").value = combined;
+      if (!combined.trim()) message(byId("ocr-message"), "No text was recognized. Try a sharper, brighter image.", true);
+      else message(byId("ocr-message"), "Text extracted locally. Review it; nothing has been saved.", false);
+      byId("ocr-progress").value = 100; byId("ocr-copy").disabled = !combined.trim();
+      byId("ocr-review-contact").disabled = !combined.trim();
+    } catch (error) { if (!ocrCancelled) message(byId("ocr-message"), error.message || "OCR failed. Try another image.", true); }
+    finally {
+      ocrRunning = false;
+      byId("ocr-cancel").hidden = true; button.disabled = ocrImages.size === 0;
+      if (ocrCancelled) byId("ocr-progress-wrap").hidden = true;
+    }
   }
 
   async function loadCards() {
@@ -546,7 +677,65 @@
   byId("employees-nav").addEventListener("click", () => showView("employees"));
   byId("cards-nav").addEventListener("click", () => showView("cards"));
   byId("contacts-nav").addEventListener("click", () => showView("contacts"));
-  byId("add-contact").addEventListener("click", () => openContactForm(null));
+  byId("add-contact").addEventListener("click", () => byId("contact-method-dialog").showModal());
+  byId("manual-contact-choice").addEventListener("click", () => { byId("contact-method-dialog").close(); openContactForm(null); });
+  byId("scan-contact-choice").addEventListener("click", () => {
+    byId("contact-method-dialog").close(); byId("ocr-message").textContent = "";
+    byId("ocr-scanner-dialog").showModal();
+  });
+  byId("contact-method-cancel").addEventListener("click", () => byId("contact-method-dialog").close());
+  byId("ocr-close").addEventListener("click", closeOcrScanner);
+  byId("ocr-done").addEventListener("click", closeOcrScanner);
+  byId("ocr-file").addEventListener("change", async (event) => {
+    const file = event.target.files && event.target.files[0]; event.target.value = ""; if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { message(byId("ocr-message"), "Choose a JPG, PNG, or WebP image.", true); return; }
+    if (file.size > 10 * 1024 * 1024) { message(byId("ocr-message"), "Choose an image smaller than 10 MB.", true); return; }
+    try {
+      if (window.createImageBitmap) {
+        const bitmap = await createImageBitmap(file);
+        const valid = bitmap.width >= 300 && bitmap.height >= 150; bitmap.close();
+        if (!valid) { message(byId("ocr-message"), "Image resolution is low. Choose a clearer image at least 300 × 150 pixels.", true); return; }
+      }
+      setOcrImage(byId("ocr-side").value, file); message(byId("ocr-message"), "Image ready. You can add the other side too.", false);
+    } catch (_) { message(byId("ocr-message"), "Could not read this image. Try another file.", true); }
+  });
+  byId("ocr-camera-start").addEventListener("click", async () => {
+    if (!navigator.mediaDevices?.getUserMedia) { message(byId("ocr-message"), "Camera access is unavailable. Upload an image instead.", true); return; }
+    try {
+      ocrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+      byId("ocr-video").srcObject = ocrStream; byId("ocr-camera-panel").hidden = false;
+      await byId("ocr-video").play();
+    } catch (_) { stopOcrCamera(); message(byId("ocr-message"), "Camera access was denied or unavailable. You can upload an image instead.", true); }
+  });
+  byId("ocr-camera-capture").addEventListener("click", () => {
+    const video = byId("ocr-video"); if (!video.videoWidth) return;
+    const scale = Math.min(1, 1800 / Math.max(video.videoWidth, video.videoHeight));
+    const canvas = document.createElement("canvas"); canvas.width = Math.round(video.videoWidth * scale); canvas.height = Math.round(video.videoHeight * scale);
+    canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+    setOcrImage(byId("ocr-side").value, canvas.toDataURL("image/jpeg", 0.88));
+    message(byId("ocr-message"), "Captured " + byId("ocr-side").value + " side. Retake by capturing again or remove the preview.", false);
+  });
+  byId("ocr-camera-stop").addEventListener("click", stopOcrCamera);
+  byId("ocr-run").addEventListener("click", runOcr);
+  byId("ocr-cancel").addEventListener("click", async () => {
+    ocrCancelled = true;
+    byId("ocr-cancel").hidden = true; byId("ocr-progress-label").textContent = "Cancelling…";
+    if (ocrWorker) { try { await ocrWorker.terminate(); } catch (_) {} ocrWorker = null; }
+    byId("ocr-run").disabled = true; byId("ocr-progress-wrap").hidden = true;
+  });
+  byId("ocr-copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(byId("ocr-result").value); message(byId("ocr-message"), "Extracted text copied.", false); }
+    catch (_) { message(byId("ocr-message"), "Clipboard access unavailable. Select and copy the text manually.", true); }
+  });
+  byId("ocr-review-contact").addEventListener("click", () => {
+    const raw = byId("ocr-result").value.trim(); if (!raw) return;
+    byId("ocr-scanner-dialog").close(); prefillContactFromOcr(raw);
+  });
+  byId("duplicate-view").addEventListener("click", () => finishDuplicateChoice("view"));
+  byId("duplicate-update").addEventListener("click", () => finishDuplicateChoice("update"));
+  byId("duplicate-separate").addEventListener("click", () => finishDuplicateChoice("separate"));
+  byId("duplicate-cancel").addEventListener("click", () => finishDuplicateChoice("cancel"));
+  byId("contact-duplicate-dialog").addEventListener("cancel", (event) => { event.preventDefault(); finishDuplicateChoice("cancel"); });
   byId("contact-editor-close").addEventListener("click", () => byId("contact-editor-dialog").close());
   byId("contact-photo").addEventListener("change", async (event) => {
     const file = event.target.files && event.target.files[0]; if (!file) return;
@@ -573,9 +762,9 @@
     try {
       const { data: authData, error: authError } = await client.auth.getUser();
       if (authError || !authData.user) throw authError || new Error("Sign in again to save this contact.");
-      const id = byId("contact-record-id").value;
-      const existingContact = id ? contactsCache.find((item) => item.id === id) : null;
-      const row = {
+      let id = byId("contact-record-id").value;
+      let existingContact = id ? contactsCache.find((item) => item.id === id) : null;
+      let row = {
         owner_id: existingContact?.owner_id || authData.user.id,
         organization_id: membership.organization.id,
         card_id: existingContact?.card_id || null,
@@ -592,6 +781,31 @@
         is_favorite: byId("contact-favorite").checked, source: existingContact?.source || "manual_entry", contact_type: existingContact?.contact_type || "lead",
         updated_at: new Date().toISOString()
       };
+      if (!id) {
+        const { data: savedContacts, error: duplicateCheckError } = await client.from("card_contacts").select("*")
+          .eq("organization_id", membership.organization.id).is("deleted_at", null);
+        if (duplicateCheckError) throw duplicateCheckError;
+        contactsCache = savedContacts || [];
+        const normalizedPhone = (value) => String(value || "").replace(/\D/g, "");
+        const candidateName = row.full_name.trim().toLowerCase();
+        const candidateCompany = row.company_name.trim().toLowerCase();
+        const duplicate = contactsCache.find((item) =>
+          (row.email && item.email && row.email.toLowerCase() === item.email.toLowerCase()) ||
+          (normalizedPhone(row.phone || row.telephone) && [item.phone, item.telephone].some((phone) => normalizedPhone(phone) === normalizedPhone(row.phone || row.telephone))) ||
+          (candidateName && candidateCompany && contactName(item).trim().toLowerCase() === candidateName && String(item.company_name || "").trim().toLowerCase() === candidateCompany)
+        );
+        if (duplicate) {
+          const choice = await askDuplicateChoice(duplicate);
+          if (choice === "cancel" || choice === "view") {
+            if (choice === "view") viewContact(duplicate);
+            return;
+          }
+          if (choice === "update") {
+            id = duplicate.id; existingContact = duplicate;
+            row = { ...duplicate, ...Object.fromEntries(Object.entries(row).filter(([, value]) => value !== "" && value !== null)) };
+          }
+        }
+      }
       const request = id
         ? client.from("card_contacts").update(row).eq("id", id).select("id").maybeSingle()
         : client.from("card_contacts").insert(row).select("id").single();
