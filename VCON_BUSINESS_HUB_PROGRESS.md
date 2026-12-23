@@ -14,7 +14,7 @@ Last reviewed: 2026-12-11 (both policy migrations reported applied to Supabase)
 | Auth, roles, tenant isolation | Partially implemented | New Business Hub entry uses Supabase email/password auth and RLS-backed membership reads; owner bootstrap invokes database RPC. Cross-tenant behavior still requires two-user runtime verification. |
 | Business Hub shell | Partially implemented | `business.html` provides responsive authenticated workspace and organization selector; Employees module now has list/create flows. |
 | Digital card management | Partially implemented; profile RPC repair reported applied | Allocation/status and public profile editor exist. Hub card View opens `Essential.html` and uses the shared card renderer with public Supabase fields; runtime visibility checks remain pending. |
-| Card contact capture / phonebook | Partially implemented; company field migration pending | Popup and phonebook UI now include company name. Apply `202612220005_contact_company_name.sql`; CAPTCHA/rate limiting and runtime access checks remain pending. |
+| Card contact capture / phonebook | Phase 1 migration reported applied; runtime checks pending | CRUD form, details, soft delete, optional photo, professional/contact fields, and tenant RLS migration added. |
 | Digital card organization management | Not implemented | Existing individual editor is not organization administration. |
 | Physical NFC assets, leads, campaigns, approvals, billing | Not implemented | No corresponding application modules or APIs found. |
 | Automated tests | Blocked by repository setup | No package manifest/test runner; live RLS policies remain unverified. |
@@ -45,9 +45,11 @@ Last reviewed: 2026-12-11 (both policy migrations reported applied to Supabase)
 - Contact capture requires `202612220004_card_contacts.sql`; anonymous submission still needs production CAPTCHA/rate limiting controls.
 - User reports successful application of `202612220004_card_contacts.sql`; runtime behavior remains unverified.
 - Added optional company-name capture and phonebook display with an additive RPC/schema migration `202612220005_contact_company_name.sql`; not yet applied.
+- Added Phase 1 Phonebook CRUD migration and UI in `202612230001_phonebook_crud.sql`, including backward-compatible fields, owner/admin/cardholder policies, manual creation, detail view, edit, soft delete, and optional compressed photo.
+- User reports `202612230001_phonebook_crud.sql` succeeded; CRUD and authorization behavior still need browser verification.
 - User reported PostgreSQL error 42P13 while applying profile migration because the lookup RPC already exists with an older OUT row shape. Added an idempotent column/RPC repair migration; not yet applied.
 - User reports `202612220003_public_card_picture_rpc_repair.sql` succeeded; runtime profile/image/public visibility checks remain pending.
 
 ## Remaining blockers
 
-Test contact submission and phonebook visibility with owner/admin and matching cardholder accounts; verify other tenants cannot read contacts. Add CAPTCHA/server-side rate limiting before production exposure. Test consent validation and unpublished/inactive rejection. Employee import/export, department/branch assignment, hosting, and automated test harness remain pending. Existing static portfolio/card pages are unchanged.
+Test create/view/edit/soft-delete and verify admins/cardholders/other tenants are appropriately isolated. Add CAPTCHA/server-side rate limiting before production exposure. Search/filter/categories/tags/favorites/sorting and later phases remain pending. Existing static portfolio/card pages are unchanged.

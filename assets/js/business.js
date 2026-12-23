@@ -31,6 +31,8 @@
   let memberships = [];
   let activeView = "overview";
   let profileAvatarData = null;
+  let contactsCache = [];
+  let contactPhotoData = null;
 
   function message(target, text, error) {
     target.textContent = text || "";
@@ -89,8 +91,6 @@
     }
     byId("org-heading").textContent = current.organization.name;
     byId("welcome-title").textContent = "Welcome to " + current.organization.name;
-    byId("metric-org").textContent = current.organization.name;
-    byId("metric-role").textContent = current.role;
     byId("add-employee-toggle").hidden = !["owner", "admin"].includes(current.role);
     if (activeView === "employees") loadEmployees().catch((error) => message(byId("workspace-message"), error.message, true));
     if (activeView === "cards") loadCards().catch((error) => message(byId("workspace-message"), error.message, true));
@@ -232,27 +232,82 @@
     if (!membership) return;
     const list = byId("contacts-list"); list.replaceChildren();
     const { data, error } = await client.from("card_contacts")
-      .select("full_name, company_name, email, phone, contact_type, created_at")
-      .eq("organization_id", membership.organization.id).order("created_at", { ascending: false });
+      .select("*").eq("organization_id", membership.organization.id).is("deleted_at", null)
+      .order("created_at", { ascending: false });
     if (error) throw error;
+    contactsCache = data || [];
     const heading = document.createElement("div"); heading.className = "employee-list-heading";
-    const title = document.createElement("h2"); title.textContent = "Saved contacts";
+    const title = document.createElement("h2"); title.textContent = "Contacts";
     const count = document.createElement("span"); count.textContent = data.length + (data.length === 1 ? " contact" : " contacts");
     heading.append(title, count); list.appendChild(heading);
     if (!data.length) {
       const empty = document.createElement("p"); empty.className = "muted empty-state";
-      empty.textContent = "No contacts have been saved from your organization’s published cards yet."; list.appendChild(empty); return;
+      empty.textContent = "No contacts yet. Add a contact or save one from a published card."; list.appendChild(empty); return;
     }
     const wrap = document.createElement("div"); wrap.className = "table-wrap";
     const table = document.createElement("table"); const head = document.createElement("thead"); const tr = document.createElement("tr");
-    ["Name", "Company", "Email", "Phone", "Type", "Received"].forEach((label) => { const th = document.createElement("th"); th.scope = "col"; th.textContent = label; tr.appendChild(th); });
+    ["Name", "Company", "Job title", "Email", "Phone", "Category", "Favorite", "Actions"].forEach((label) => { const th = document.createElement("th"); th.scope = "col"; th.textContent = label; tr.appendChild(th); });
     head.appendChild(tr); const body = document.createElement("tbody");
     data.forEach((contact) => {
       const row = document.createElement("tr");
-      [contact.full_name, contact.company_name || "—", contact.email, contact.phone, contact.contact_type, new Date(contact.created_at).toLocaleString()].forEach((value) => { const td = document.createElement("td"); td.textContent = value; row.appendChild(td); });
+      const displayName = [contact.first_name, contact.middle_name, contact.last_name].filter(Boolean).join(" ") || contact.full_name;
+      [displayName, contact.company_name || "—", contact.job_title || "—", contact.email || "—", contact.phone || "—", (contact.category || "lead").replaceAll("_", " "), contact.is_favorite ? "★" : ""].forEach((value) => { const td = document.createElement("td"); td.textContent = value; row.appendChild(td); });
+      const actions = document.createElement("td"); const view = document.createElement("button");
+      view.type = "button"; view.className = "button quiet row-action"; view.textContent = "View"; view.addEventListener("click", () => viewContact(contact));
+      actions.appendChild(view); row.appendChild(actions);
       body.appendChild(row);
     });
     table.append(head, body); wrap.appendChild(table); list.appendChild(wrap);
+  }
+
+  function contactName(contact) { return [contact.first_name, contact.middle_name, contact.last_name].filter(Boolean).join(" ") || contact.full_name || "Contact"; }
+
+  function openContactForm(contact) {
+    const editing = Boolean(contact);
+    byId("contact-editor-form").reset();
+    byId("contact-record-id").value = contact?.id || "";
+    byId("contact-editor-title").textContent = editing ? "Edit contact" : "Add contact";
+    const legacyName = (contact?.full_name || "").split(" ");
+    byId("contact-first").value = contact?.first_name || legacyName[0] || "";
+    byId("contact-middle").value = contact?.middle_name || "";
+    byId("contact-last").value = contact?.last_name || legacyName.slice(1).join(" ");
+    byId("contact-company").value = contact?.company_name || ""; byId("contact-job").value = contact?.job_title || "";
+    byId("contact-industry").value = contact?.industry || ""; byId("contact-mobile").value = contact?.phone || "";
+    byId("contact-telephone").value = contact?.telephone || ""; byId("contact-email").value = contact?.email || "";
+    byId("contact-website").value = contact?.website || ""; byId("contact-linkedin").value = contact?.linkedin_url || "";
+    byId("contact-category").value = contact?.category || "professional_connection"; byId("contact-met-at").value = contact?.met_at || "";
+    byId("contact-connected-on").value = contact?.connected_on || ""; byId("contact-address").value = contact?.business_address || "";
+    byId("contact-notes").value = contact?.notes || ""; byId("contact-favorite").checked = Boolean(contact?.is_favorite);
+    contactPhotoData = contact?.photo_data || null; renderContactPhoto();
+    message(byId("contact-form-message"), "", false); byId("contact-editor-dialog").showModal();
+  }
+
+  function renderContactPhoto() {
+    const image = byId("contact-photo-preview");
+    image.hidden = !contactPhotoData;
+    byId("contact-photo-remove").hidden = !contactPhotoData;
+    if (contactPhotoData) image.src = contactPhotoData; else image.removeAttribute("src");
+  }
+
+  function viewContact(contact) {
+    byId("contact-details-name").textContent = contactName(contact);
+    const body = byId("contact-details-body"); body.replaceChildren();
+    if (contact.photo_data) { const photo = document.createElement("img"); photo.className = "contact-detail-photo"; photo.src = contact.photo_data; photo.alt = contactName(contact) + " profile photo"; body.appendChild(photo); }
+    [["Company", contact.company_name], ["Job title", contact.job_title], ["Industry", contact.industry], ["Email", contact.email], ["Mobile", contact.phone], ["Telephone", contact.telephone], ["Website", contact.website], ["LinkedIn", contact.linkedin_url], ["Category", contact.category], ["Where we met", contact.met_at], ["Connected", contact.connected_on], ["Address", contact.business_address], ["Notes", contact.notes]].forEach(([label, value]) => {
+      if (!value) return;
+      const line = document.createElement("p"); const strong = document.createElement("strong"); strong.textContent = label + ": "; line.appendChild(strong);
+      if (["Website", "LinkedIn"].includes(label) && /^https?:\/\//i.test(value)) { const link = document.createElement("a"); link.href = value; link.textContent = value; link.target = "_blank"; link.rel = "noopener noreferrer"; line.appendChild(link); }
+      else line.appendChild(document.createTextNode(value)); body.appendChild(line);
+    });
+    byId("contact-details-edit").onclick = () => { byId("contact-details-dialog").close(); openContactForm(contact); };
+    byId("contact-details-delete").onclick = async () => {
+      if (!window.confirm("Move this contact to deleted items?")) return;
+      const stamp = new Date().toISOString();
+      const { error } = await client.from("card_contacts").update({ deleted_at: stamp, updated_at: stamp }).eq("id", contact.id);
+      if (error) { message(byId("workspace-message"), error.message, true); return; }
+      byId("contact-details-dialog").close(); await loadContacts(); message(byId("workspace-message"), "Contact deleted.", false);
+    };
+    byId("contact-details-dialog").showModal();
   }
 
   async function loadCards() {
@@ -491,6 +546,63 @@
   byId("employees-nav").addEventListener("click", () => showView("employees"));
   byId("cards-nav").addEventListener("click", () => showView("cards"));
   byId("contacts-nav").addEventListener("click", () => showView("contacts"));
+  byId("add-contact").addEventListener("click", () => openContactForm(null));
+  byId("contact-editor-close").addEventListener("click", () => byId("contact-editor-dialog").close());
+  byId("contact-photo").addEventListener("change", async (event) => {
+    const file = event.target.files && event.target.files[0]; if (!file) return;
+    try { contactPhotoData = await compressProfilePicture(file); renderContactPhoto(); message(byId("contact-form-message"), "Photo ready. Save to store it.", false); }
+    catch (error) { event.target.value = ""; message(byId("contact-form-message"), error.message, true); }
+  });
+  byId("contact-photo-remove").addEventListener("click", () => { contactPhotoData = null; byId("contact-photo").value = ""; renderContactPhoto(); });
+  byId("contact-editor-cancel").addEventListener("click", () => byId("contact-editor-dialog").close());
+  byId("contact-details-close").addEventListener("click", () => byId("contact-details-dialog").close());
+  byId("contact-editor-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const membership = memberships.find((item) => item.organization.id === byId("org-select").value);
+    if (!membership) return;
+    const first = byId("contact-first").value.trim();
+    const middle = byId("contact-middle").value.trim();
+    const last = byId("contact-last").value.trim();
+    const email = byId("contact-email").value.trim().toLowerCase();
+    const mobile = byId("contact-mobile").value.trim();
+    if (!email && !mobile && !byId("contact-telephone").value.trim()) {
+      message(byId("contact-form-message"), "Add at least one email or phone number.", true); return;
+    }
+    const save = byId("contact-save"); save.disabled = true;
+    message(byId("contact-form-message"), "", false);
+    try {
+      const { data: authData, error: authError } = await client.auth.getUser();
+      if (authError || !authData.user) throw authError || new Error("Sign in again to save this contact.");
+      const id = byId("contact-record-id").value;
+      const existingContact = id ? contactsCache.find((item) => item.id === id) : null;
+      const row = {
+        owner_id: existingContact?.owner_id || authData.user.id,
+        organization_id: membership.organization.id,
+        card_id: existingContact?.card_id || null,
+        first_name: first, middle_name: middle, last_name: last,
+        full_name: [first, middle, last].filter(Boolean).join(" "),
+        photo_data: contactPhotoData,
+        company_name: byId("contact-company").value.trim(),
+        job_title: byId("contact-job").value.trim(), industry: byId("contact-industry").value.trim(),
+        phone: mobile || null, telephone: byId("contact-telephone").value.trim(),
+        email: email || null, website: byId("contact-website").value.trim(),
+        linkedin_url: byId("contact-linkedin").value.trim(), business_address: byId("contact-address").value.trim(),
+        category: byId("contact-category").value, met_at: byId("contact-met-at").value.trim(),
+        connected_on: byId("contact-connected-on").value || null, notes: byId("contact-notes").value.trim(),
+        is_favorite: byId("contact-favorite").checked, source: existingContact?.source || "manual_entry", contact_type: existingContact?.contact_type || "lead",
+        updated_at: new Date().toISOString()
+      };
+      const request = id
+        ? client.from("card_contacts").update(row).eq("id", id).select("id").maybeSingle()
+        : client.from("card_contacts").insert(row).select("id").single();
+      const result = await request;
+      if (result.error) throw result.error;
+      if (!result.data) throw new Error("You don’t have permission to update this contact.");
+      byId("contact-editor-dialog").close(); await loadContacts();
+      message(byId("workspace-message"), id ? "Contact updated." : "Contact added.", false);
+    } catch (error) { message(byId("contact-form-message"), error.message || "Could not save the contact.", true); }
+    finally { save.disabled = false; }
+  });
   byId("add-employee-toggle").addEventListener("click", () => { byId("employee-form").hidden = false; byId("employee-code").focus(); });
   byId("cancel-employee").addEventListener("click", resetEmployeeForm);
   byId("employee-form").addEventListener("submit", async (event) => {

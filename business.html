@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="assets/css/business.css">
   <link rel="stylesheet" href="assets/css/business-employees.css">
   <link rel="stylesheet" href="assets/css/business-dashboard.css">
+  <link rel="stylesheet" href="assets/css/business-contacts.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="assets/js/business.js"></script>
 </head>
@@ -103,7 +104,7 @@
             <div id="card-list" class="panel employee-list"><p class="muted">Open Digital cards to load allocations.</p></div>
           </section>
           <section id="contacts-view" hidden>
-            <div class="page-heading"><div><p class="eyebrow">RELATIONSHIPS</p><h1>Phonebook</h1><p class="muted">Contacts saved from your organization’s published cards.</p></div></div>
+            <div class="page-heading"><div><p class="eyebrow">RELATIONSHIPS</p><h1>Phonebook</h1><p class="muted">Manage your professional connections and card-captured contacts.</p></div><button id="add-contact" class="button primary compact-button" type="button">+ Add contact</button></div>
             <div id="contacts-list" class="panel employee-list"><p class="muted">Open Phonebook to load contacts.</p></div>
           </section>
           <p id="workspace-message" class="notice" role="status" aria-live="polite"></p>
@@ -112,5 +113,35 @@
     </section>
     <div id="loading" class="loading">Loading secure workspace…</div>
   </main>
+  <dialog id="contact-editor-dialog" class="contact-editor-dialog">
+    <form id="contact-editor-form" class="contact-editor-form">
+      <div class="dialog-heading"><div><p class="eyebrow">PHONEBOOK</p><h2 id="contact-editor-title">Add contact</h2></div><button id="contact-editor-close" class="button quiet" type="button" aria-label="Close">×</button></div>
+      <input id="contact-record-id" type="hidden">
+      <div class="contact-fields">
+        <div><label for="contact-first">First name</label><input id="contact-first" maxlength="100" required></div>
+        <div class="contact-photo-field"><label for="contact-photo">Profile photo</label><input id="contact-photo" type="file" accept="image/jpeg,image/png,image/webp"><small>Optional · resized before saving.</small></div>
+        <div><label for="contact-middle">Middle name</label><input id="contact-middle" maxlength="100"></div>
+        <div><label for="contact-last">Last name</label><input id="contact-last" maxlength="100"></div>
+        <div><label for="contact-company">Company</label><input id="contact-company" maxlength="160"></div>
+        <div><label for="contact-job">Job title</label><input id="contact-job" maxlength="120"></div>
+        <div><label for="contact-industry">Industry</label><input id="contact-industry" maxlength="120"></div>
+        <div><label for="contact-mobile">Mobile number</label><input id="contact-mobile" type="tel" maxlength="40"></div>
+        <div><label for="contact-telephone">Telephone</label><input id="contact-telephone" type="tel" maxlength="40"></div>
+        <div><label for="contact-email">Email</label><input id="contact-email" type="email" maxlength="254"></div>
+        <div><label for="contact-website">Website</label><input id="contact-website" type="url" maxlength="2048" placeholder="https://example.com"></div>
+        <div><label for="contact-linkedin">LinkedIn profile</label><input id="contact-linkedin" type="url" maxlength="2048"></div>
+        <div><label for="contact-category">Category</label><select id="contact-category"><option value="lead">Lead</option><option value="client">Client</option><option value="prospect">Prospect</option><option value="business_partner">Business partner</option><option value="supplier">Supplier</option><option value="colleague">Colleague</option><option value="professional_connection">Professional connection</option><option value="personal">Personal</option><option value="other">Other</option></select></div>
+        <div><label for="contact-met-at">Where/how we met</label><input id="contact-met-at" maxlength="180"></div>
+        <div><label for="contact-connected-on">Date connected</label><input id="contact-connected-on" type="date"></div>
+      </div>
+      <div class="contact-photo-preview-wrap"><img id="contact-photo-preview" alt="Contact photo preview" hidden><button id="contact-photo-remove" class="button quiet" type="button" hidden>Remove photo</button></div>
+      <label for="contact-address">Business address</label><textarea id="contact-address" rows="2" maxlength="500"></textarea>
+      <label for="contact-notes">Notes</label><textarea id="contact-notes" rows="3" maxlength="3000"></textarea>
+      <label class="favorite-check"><input id="contact-favorite" type="checkbox"> Favorite contact</label>
+      <p id="contact-form-message" class="notice" role="status" aria-live="polite"></p>
+      <div class="form-actions"><button id="contact-editor-cancel" class="button quiet" type="button">Cancel</button><button id="contact-save" class="button primary compact-button" type="submit">Save contact</button></div>
+    </form>
+  </dialog>
+  <dialog id="contact-details-dialog" class="contact-details-dialog"><div class="contact-details-content"><button id="contact-details-close" class="button quiet close-details" type="button" aria-label="Close">×</button><p class="eyebrow">CONTACT DETAILS</p><h2 id="contact-details-name"></h2><div id="contact-details-body"></div><div class="form-actions"><button id="contact-details-edit" class="button quiet" type="button">Edit</button><button id="contact-details-delete" class="button quiet danger" type="button">Delete</button></div></div></dialog>
 </body>
 </html>
