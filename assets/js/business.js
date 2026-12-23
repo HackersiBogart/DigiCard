@@ -293,11 +293,15 @@
     const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
     const email = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || "";
     const phone = text.match(/(?:\+?\d[\d().\s-]{7,}\d)/)?.[0]?.trim() || "";
-    const website = text.match(/(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+\.[a-z]{2,}(?:\/[^\s]*)?/i)?.[0] || "";
+    const urlSource = email ? text.replace(email, "") : text;
+    const website = urlSource.match(/(?:https?:\/\/|www\.)[^\s]+|\b[a-z0-9-]+\.(?:com|net|org|io|co|cn|biz|info|edu|gov|me|tech|app|dev)(?:\/[^\s]*)?/i)?.[0] || "";
     const linkedin = text.match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/[^\s]+/i)?.[0] || "";
     const cleaned = lines.filter((line) => (!email || !line.includes(email)) && (!phone || !line.includes(phone)) && !/https?:\/\/|www\.|linkedin\.com/i.test(line));
-    const nameLine = cleaned.find((line) => /^[\p{L}][\p{L}'’.-]+(?:\s+[\p{L}][\p{L}'’.-]+){1,3}$/u.test(line) && line.length <= 70) || "";
-    const roleLine = cleaned.find((line) => /\b(CEO|CTO|CFO|COO|director|manager|president|founder|engineer|advisor|consultant|sales|marketing|designer|developer)\b/i.test(line) && line !== nameLine) || "";
+    const roleMatch = cleaned.map((line) => ({ line, match: line.match(/\b(?:solutions|sales|marketing|account|operations|project|product|general|regional|business)?\s*(?:manager|director|president|founder|engineer|advisor|consultant|designer|developer|officer|executive)\b/i) })).find((entry) => entry.match);
+    const roleLine = roleMatch?.match?.[0]?.trim() || "";
+    const nameLine = (roleMatch?.match?.index > 0 ? roleMatch.line.slice(0, roleMatch.match.index).trim() : "") ||
+      cleaned.map((line) => line.match(/^([\p{Lu}][\p{L}'’.-]+(?:\s+[\p{Lu}][\p{L}'’.-]+){1,4})/u)?.[1] || "").find((line) => line && line !== roleLine) ||
+      cleaned.find((line) => /^[\p{L}][\p{L}'’.-]+(?:\s+[\p{L}][\p{L}'’.-]+){1,2}$/u.test(line) && line.length <= 70 && line !== roleLine) || "";
     const companyLine = cleaned.find((line) => line !== nameLine && line !== roleLine && /\b(inc\.?|llc|ltd\.?|corp\.?|company|group|technologies|solutions|studio|agency|co\.)\b/i.test(line)) || "";
     openContactForm(null);
     if (nameLine) { const parts = nameLine.split(/\s+/); byId("contact-first").value = parts.shift(); byId("contact-last").value = parts.join(" "); }
