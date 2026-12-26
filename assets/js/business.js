@@ -38,6 +38,10 @@
   let ocrCancelled = false;
   let ocrRunning = false;
   const ocrImages = new Map();
+  let ocrWordEvidence = [];
+  let ocrFieldConfidence = new Map();
+  let ocrFieldSourceValues = new Map();
+  let ocrQrContacts = [];
   let duplicateChoiceResolve = null;
 
   function message(target, text, error) {
@@ -271,6 +275,8 @@
   function openContactForm(contact) {
     const editing = Boolean(contact);
     byId("contact-editor-form").reset();
+    byId("contact-editor-form").querySelectorAll(".ocr-field-confidence").forEach((hint) => hint.remove());
+    byId("contact-scan-review").hidden = true; byId("contact-scan-image").removeAttribute("src"); ocrFieldConfidence.clear();
     byId("contact-record-id").value = contact?.id || "";
     byId("contact-editor-title").textContent = editing ? "Edit contact" : "Add contact";
     const legacyName = (contact?.full_name || "").split(" ");
@@ -291,8 +297,12 @@
   function prefillContactFromOcr(raw) {
     const text = raw.replace(/^---\s*(FRONT|BACK)\s*---\s*$/gim, "");
     const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-    const email = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || "";
-    const phone = text.match(/(?:\+?\d[\d().\s-]{7,}\d)/)?.[0]?.trim() || "";
+    const emails = [...text.matchAll(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)].map((match) => match[0]);
+    const email = emails[0] || "";
+    const philippinesContext = /\bphilippines\b|\bmakati\b|\+63\b/i.test(text);
+    const phones = [...text.matchAll(/(?:\+|00)?\d[\d().\s-]{5,}\d/g)].map((match) => match[0].trim()).filter((value) => value.replace(/\D/g, "").length >= 7 && value.replace(/\D/g, "").length <= 15);
+    const phone = normalizePhone(phones[0] || "", philippinesContext);
+    const telephone = normalizePhone(phones[1] || "", philippinesContext);
     const urlSource = email ? text.replace(email, "") : text;
     const website = urlSource.match(/(?:https?:\/\/|www\.)[^\s]+|\b[a-z0-9-]+\.(?:com|net|org|io|co|cn|biz|info|edu|gov|me|tech|app|dev)(?:\/[^\s]*)?/i)?.[0] || "";
     const linkedin = text.match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/[^\s]+/i)?.[0] || "";
@@ -307,9 +317,47 @@
     if (nameLine) { const parts = nameLine.split(/\s+/); byId("contact-first").value = parts.shift(); byId("contact-last").value = parts.join(" "); }
     if (roleLine) byId("contact-job").value = roleLine;
     if (companyLine) byId("contact-company").value = companyLine;
-    byId("contact-email").value = email; byId("contact-mobile").value = phone;
+    byId("contact-email").value = email; byId("contact-mobile").value = phone; byId("contact-telephone").value = telephone;
     if (website) byId("contact-website").value = /^https?:\/\//i.test(website) ? website : "https://" + website;
     if (linkedin) byId("contact-linkedin").value = /^https?:\/\//i.test(linkedin) ? linkedin : "https://" + linkedin;
+    const addressIndex = lines.findIndex((line) => /^\d+[A-Z]?\s+.+\b(?:street|st\.?|road|rd\.?|avenue|ave\.?|tower|building)\b/i.test(line));
+    if (addressIndex >= 0) {
+      const addressLines = [];
+      for (const line of lines.slice(addressIndex, addressIndex + 5)) { if (/xceler|growth through/i.test(line)) break; addressLines.push(line); }
+      byId("contact-address").value = addressLines.join(", ");
+    }
+    const extraValues = [...emails.slice(1), ...phones.slice(2)];
+    if (extraValues.length) byId("contact-notes").value = "Additional scanned contact values (verify): " + extraValues.join("; ");
+    const qr = ocrQrContacts[0];
+    if (qr) {
+      byId("contact-first").value = qr.first || byId("contact-first").value;
+      byId("contact-last").value = qr.last || byId("contact-last").value;
+      byId("contact-company").value = qr.company || byId("contact-company").value;
+      byId("contact-job").value = qr.title || byId("contact-job").value;
+      byId("contact-email").value = qr.email || byId("contact-email").value;
+      byId("contact-mobile").value = qr.phone || byId("contact-mobile").value;
+      byId("contact-telephone").value = qr.extras.find((extra) => /^\+?[\d(). -]{7,}$/.test(extra)) || byId("contact-telephone").value;
+      byId("contact-website").value = qr.website || byId("contact-website").value;
+      byId("contact-address").value = qr.address || byId("contact-address").value;
+      if (qr.extras.length) byId("contact-notes").value = "Additional QR contact values: " + qr.extras.join("; ");
+    }
+    const source = [...ocrImages.values()][0];
+    if (source) { byId("contact-scan-image").src = source.preview; byId("contact-scan-review").hidden = false; }
+    ocrFieldSourceValues = new Map([["contact-mobile", phones[0] || ""], ["contact-telephone", phones[1] || ""]]);
+    ["contact-first", "contact-last", "contact-company", "contact-job", "contact-email", "contact-mobile", "contact-telephone", "contact-website", "contact-linkedin"].forEach((id) => {
+      const input = byId(id); const wrap = input.closest("div");
+      let hint = wrap.querySelector(".ocr-field-confidence");
+      if (!hint) { hint = document.createElement("small"); hint.className = "ocr-field-confidence"; wrap.appendChild(hint); }
+      const tokens = (ocrFieldSourceValues.get(id) || input.value).toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+      const matches = ocrWordEvidence.filter((word) => tokens.some((token) => word.text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").includes(token)));
+      const score = matches.length ? matches.reduce((sum, word) => sum + word.confidence, 0) / matches.length : null;
+      ocrFieldConfidence.set(id, score);
+      hint.classList.remove("good", "low", "invalid");
+      if (score === null) { hint.textContent = "Manual review recommended; no matching OCR confidence available."; hint.classList.add("low"); }
+      else { hint.textContent = "Tesseract word confidence: " + Math.round(score) + "%"; hint.classList.add(score < 65 ? "low" : "good"); }
+      const phoneInvalid = ["contact-mobile", "contact-telephone"].includes(id) && input.value && (input.value.replace(/\D/g, "").length < 7 || input.value.replace(/\D/g, "").length > 15);
+      if (input.value && (!input.checkValidity() || phoneInvalid)) { hint.textContent += " · invalid format"; hint.classList.remove("good"); hint.classList.add("invalid"); }
+    });
     message(byId("contact-form-message"), "OCR suggestions are editable. Verify every field before saving.", false);
   }
 
@@ -366,6 +414,131 @@
     });
   }
 
+  function ensureQrLibrary() {
+    if (window.jsQR) return Promise.resolve(window.jsQR);
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"; script.async = true;
+      script.onload = () => window.jsQR ? resolve(window.jsQR) : reject(new Error("QR decoder did not initialize."));
+      script.onerror = () => reject(new Error("Optional QR decoder could not load."));
+      document.head.appendChild(script);
+    });
+  }
+
+  async function imageCanvas(source, rotate = 0, enhance = false) {
+    const blob = source instanceof Blob ? source : await (await fetch(source)).blob();
+    const bitmap = await createImageBitmap(blob);
+    const scale = Math.min(1.5, 2200 / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale)); const height = Math.max(1, Math.round(bitmap.height * scale));
+    const sideways = rotate % 180 !== 0;
+    const canvas = document.createElement("canvas"); canvas.width = sideways ? height : width; canvas.height = sideways ? width : height;
+    const context = canvas.getContext("2d", { willReadFrequently: enhance });
+    context.save(); context.translate(canvas.width / 2, canvas.height / 2); context.rotate(rotate * Math.PI / 180);
+    context.drawImage(bitmap, -width / 2, -height / 2, width, height); context.restore(); bitmap.close();
+    if (enhance) {
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height); const data = pixels.data;
+      const histogram = new Uint32Array(256); let count = 0;
+      for (let i = 0; i < data.length; i += 4) { const gray = Math.round(data[i] * .299 + data[i + 1] * .587 + data[i + 2] * .114); histogram[gray]++; count++; }
+      const percentile = (target) => { let sum = 0; for (let i = 0; i < histogram.length; i++) { sum += histogram[i]; if (sum >= count * target) return i; } return 255; };
+      const low = percentile(.04); const high = Math.max(low + 1, percentile(.96));
+      for (let i = 0; i < data.length; i += 4) {
+        const gray = Math.round(data[i] * .299 + data[i + 1] * .587 + data[i + 2] * .114);
+        const normalized = Math.max(0, Math.min(255, Math.round((gray - low) * 255 / (high - low))));
+        data[i] = data[i + 1] = data[i + 2] = normalized;
+      }
+      context.putImageData(pixels, 0, 0);
+    }
+    return canvas;
+  }
+
+  function thresholdCanvas(source) {
+    const canvas = document.createElement("canvas"); canvas.width = source.width; canvas.height = source.height;
+    const context = canvas.getContext("2d", { willReadFrequently: true }); context.drawImage(source, 0, 0);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height); const data = pixels.data; const histogram = new Uint32Array(256); const total = data.length / 4;
+    for (let i = 0; i < data.length; i += 4) histogram[data[i]]++;
+    let sum = 0; for (let i = 0; i < 256; i++) sum += i * histogram[i];
+    let sumBackground = 0; let weightBackground = 0; let bestVariance = -1; let threshold = 128;
+    for (let value = 0; value < 256; value++) {
+      weightBackground += histogram[value]; if (!weightBackground) continue;
+      const weightForeground = total - weightBackground; if (!weightForeground) break;
+      sumBackground += value * histogram[value];
+      const meanBackground = sumBackground / weightBackground; const meanForeground = (sum - sumBackground) / weightForeground;
+      const variance = weightBackground * weightForeground * (meanBackground - meanForeground) ** 2;
+      if (variance > bestVariance) { bestVariance = variance; threshold = value; }
+    }
+    for (let i = 0; i < data.length; i += 4) { const value = data[i] >= threshold ? 255 : 0; data[i] = data[i + 1] = data[i + 2] = value; }
+    context.putImageData(pixels, 0, 0); return canvas;
+  }
+
+  function imageQualityAdvisory(canvas) {
+    const sample = document.createElement("canvas"); const scale = Math.min(1, 260 / Math.max(canvas.width, canvas.height));
+    sample.width = Math.max(3, Math.round(canvas.width * scale)); sample.height = Math.max(3, Math.round(canvas.height * scale));
+    const ctx = sample.getContext("2d", { willReadFrequently: true }); ctx.drawImage(canvas, 0, 0, sample.width, sample.height);
+    const data = ctx.getImageData(0, 0, sample.width, sample.height).data; let brightness = 0; let glare = 0; let count = data.length / 4;
+    const gray = new Uint8Array(count);
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) { gray[p] = Math.round(data[i] * .299 + data[i + 1] * .587 + data[i + 2] * .114); brightness += gray[p]; if (gray[p] >= 248) glare++; }
+    brightness /= count; let laplacian = 0; let lapCount = 0;
+    for (let y = 1; y < sample.height - 1; y++) for (let x = 1; x < sample.width - 1; x++) {
+      const i = y * sample.width + x; const value = 4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - sample.width] - gray[i + sample.width]; laplacian += value * value; lapCount++;
+    }
+    const sharpness = lapCount ? laplacian / lapCount : 0; const warnings = [];
+    if (brightness < 65) warnings.push("possibly too dark");
+    if (glare / count > .08) warnings.push("possible glare");
+    if (sharpness < 110) warnings.push("possibly blurred or soft focus");
+    return warnings.length ? "Image check (heuristic): " + warnings.join(", ") + ". Retake if the text is hard to read." : "Image check: no strong blur, darkness, or glare warning detected (heuristic).";
+  }
+
+  function scoreOcrResult(data) {
+    const words = (data.words || []).filter((word) => word.text && Number.isFinite(word.confidence));
+    return { words, mean: words.length ? words.reduce((sum, word) => sum + word.confidence, 0) / words.length : null, text: (data.text || "").trim() };
+  }
+
+  const browserOcrProvider = {
+    id: "tesseract.js",
+    async createWorker(logger) {
+      const provider = await ensureOcrLibrary();
+      return provider.createWorker("eng", 1, { logger });
+    },
+    async recognize(worker, image, pageSegmentationMode) {
+      await worker.setParameters({ tessedit_pageseg_mode: pageSegmentationMode, preserve_interword_spaces: "1" });
+      return worker.recognize(image);
+    }
+  };
+
+  async function decodeQrCodes(canvas) {
+    try {
+      const jsQR = await ensureQrLibrary(); const context = canvas.getContext("2d", { willReadFrequently: true });
+      const image = context.getImageData(0, 0, canvas.width, canvas.height);
+      const code = jsQR(image.data, image.width, image.height, { inversionAttempts: "attemptBoth" });
+      return code ? [code.data] : [];
+    } catch (_) { return []; }
+  }
+
+  function parseVCardPayload(value) {
+    if (!/^\s*BEGIN:VCARD/i.test(value)) return null;
+    const fields = {};
+    value.split(/\r?\n/).forEach((line) => {
+      const colon = line.indexOf(":"); if (colon < 0) return;
+      const key = line.slice(0, colon).split(";")[0].toUpperCase();
+      const content = line.slice(colon + 1).replace(/\\n/gi, ", ").replace(/\\([,;\\])/g, "$1");
+      if (key === "FN" || key === "N" || key === "ORG" || key === "TITLE" || key === "ADR") fields[key] = content;
+      if (["EMAIL", "TEL", "URL"].includes(key)) fields[key] = [...(fields[key] || []), content];
+    });
+    const nameParts = fields.N ? fields.N.split(";").filter(Boolean).reverse() : (fields.FN || "").split(/\s+/);
+    return { first: nameParts[0] || "", last: nameParts.slice(1).join(" "), company: fields.ORG || "", title: fields.TITLE || "", email: fields.EMAIL?.[0] || "", phone: fields.TEL?.[0] || "", website: fields.URL?.[0] || "", address: fields.ADR || "", extras: [ ...(fields.EMAIL || []).slice(1), ...(fields.TEL || []).slice(1), ...(fields.URL || []).slice(1) ] };
+  }
+
+  function normalizePhone(value, philippinesContext) {
+    const compact = String(value || "").trim().replace(/[\s().-]/g, "");
+    const digits = compact.replace(/\D/g, "");
+    if (digits.length < 7 || digits.length > 15) return "";
+    if (compact.startsWith("+")) return "+" + digits;
+    if (compact.startsWith("00")) return "+" + digits.slice(2);
+    if (philippinesContext && /^09\d{9}$/.test(digits)) return "+63" + digits.slice(1);
+    if (philippinesContext && /^0[2-8]\d{7,9}$/.test(digits)) return "+63" + digits.slice(1);
+    return compact;
+  }
+
   function renderOcrImages() {
     const container = byId("ocr-image-previews"); container.replaceChildren();
     ocrImages.forEach((item, side) => {
@@ -387,6 +560,13 @@
       ocrImages.set(side, { source: fileOrData, preview: objectUrl, objectUrl });
     } else ocrImages.set(side, { source: fileOrData, preview: fileOrData, objectUrl: null });
     byId("ocr-result").value = ""; byId("ocr-copy").disabled = true; byId("ocr-review-contact").disabled = true; renderOcrImages();
+    showOcrQuality(fileOrData);
+  }
+
+  async function showOcrQuality(source) {
+    byId("ocr-quality").textContent = "Checking image quality…";
+    try { byId("ocr-quality").textContent = imageQualityAdvisory(await imageCanvas(source)); }
+    catch (_) { byId("ocr-quality").textContent = "Image quality could not be estimated; review the original before saving."; }
   }
 
   function stopOcrCamera() {
@@ -394,12 +574,20 @@
     ocrStream = null; byId("ocr-video").srcObject = null; byId("ocr-camera-panel").hidden = true;
   }
 
+  function clearOcrSession() {
+    ocrImages.forEach((item) => { if (item.objectUrl) URL.revokeObjectURL(item.objectUrl); });
+    ocrImages.clear(); ocrWordEvidence = []; ocrQrContacts = []; ocrFieldConfidence.clear(); ocrFieldSourceValues.clear();
+    byId("contact-scan-review").hidden = true; byId("contact-scan-image").removeAttribute("src");
+    byId("ocr-result").value = ""; byId("ocr-confidence-summary").textContent = "";
+    byId("ocr-qr-results").replaceChildren(); byId("ocr-qr-results").hidden = true;
+    renderOcrImages();
+  }
+
   async function closeOcrScanner() {
     ocrCancelled = true;
     stopOcrCamera();
     if (ocrWorker) { try { await ocrWorker.terminate(); } catch (_) {} ocrWorker = null; }
-    ocrImages.forEach((item) => { if (item.objectUrl) URL.revokeObjectURL(item.objectUrl); });
-    ocrImages.clear(); renderOcrImages(); byId("ocr-scanner-dialog").close();
+    clearOcrSession(); byId("ocr-scanner-dialog").close();
   }
 
   async function runOcr() {
@@ -412,27 +600,56 @@
     byId("ocr-copy").disabled = true; byId("ocr-review-contact").disabled = true;
     message(byId("ocr-message"), "", false);
     try {
-      const tesseract = await ensureOcrLibrary();
       if (!byId("ocr-scanner-dialog").open || ocrCancelled) return;
-      if (!ocrWorker) ocrWorker = await tesseract.createWorker("eng", 1, { logger: (event) => {
+      if (!ocrWorker) ocrWorker = await browserOcrProvider.createWorker((event) => {
         if (event.status === "recognizing text") {
           const pct = Math.round((event.progress || 0) * 100);
           byId("ocr-progress").value = pct; byId("ocr-progress-label").textContent = "Recognizing text · " + pct + "%";
         } else byId("ocr-progress-label").textContent = event.status || "Preparing OCR…";
-      } });
+      });
       if (ocrCancelled || !byId("ocr-scanner-dialog").open) {
         if (ocrWorker) { try { await ocrWorker.terminate(); } catch (_) {} ocrWorker = null; }
         return;
       }
-      let combined = ""; const total = ocrImages.size; let index = 0;
+      let combined = ""; const total = ocrImages.size; let index = 0; ocrWordEvidence = []; ocrQrContacts = [];
+      byId("ocr-confidence-summary").textContent = ""; byId("ocr-qr-results").replaceChildren(); byId("ocr-qr-results").hidden = true;
       for (const [side, item] of ocrImages) {
         if (ocrCancelled) return;
-        byId("ocr-progress-label").textContent = "Scanning " + side + " side · " + (index + 1) + " of " + total;
-        const result = await ocrWorker.recognize(item.source);
-        combined += (combined ? "\n\n" : "") + "--- " + side.toUpperCase() + " ---\n" + (result.data.text || "").trim();
+        byId("ocr-progress-label").textContent = "Preparing " + side + " side " + (index + 1) + " of " + total;
+        const original = await imageCanvas(item.source); const enhanced = await imageCanvas(item.source, 0, true);
+        const candidates = [{ canvas: original, mode: "3" }, { canvas: enhanced, mode: "6" }, { canvas: enhanced, mode: "11" }, { canvas: thresholdCanvas(enhanced), mode: "11" }];
+        let best = null;
+        for (const candidate of candidates) {
+          if (ocrCancelled) return;
+          const result = await browserOcrProvider.recognize(ocrWorker, candidate.canvas, candidate.mode); const scored = scoreOcrResult(result.data);
+          if (!best || (scored.mean ?? -1) > (best.mean ?? -1)) best = { ...scored, canvas: candidate.canvas };
+        }
+        if (best && ((best.mean ?? 0) < 55 || original.height > original.width * 1.15)) {
+          for (const rotation of [90, 180, 270]) {
+            if (ocrCancelled) return;
+            const rotated = await imageCanvas(item.source, rotation, true);
+            const result = await browserOcrProvider.recognize(ocrWorker, rotated, "11"); const scored = scoreOcrResult(result.data);
+            if ((scored.mean ?? -1) > (best.mean ?? -1)) best = { ...scored, canvas: rotated };
+          }
+        }
+        if (best) {
+          combined += (combined ? "\n\n" : "") + "--- " + side.toUpperCase() + " ---\n" + best.text;
+          ocrWordEvidence.push(...best.words.map((word) => ({ text: word.text, confidence: word.confidence, bbox: word.bbox, side })));
+          const codes = await decodeQrCodes(original);
+          codes.forEach((payload) => {
+            const vcard = parseVCardPayload(payload);
+            if (vcard) { ocrQrContacts.push(vcard); combined += "\n\n--- QR VCARD ---\n" + payload; return; }
+            const row = document.createElement("p"); row.appendChild(document.createTextNode("QR code (not opened): "));
+            if (/^https?:\/\//i.test(payload)) { const link = document.createElement("a"); link.href = payload; link.textContent = payload; link.target = "_blank"; link.rel = "noopener noreferrer"; row.appendChild(link); }
+            else row.appendChild(document.createTextNode(payload));
+            byId("ocr-qr-results").appendChild(row); byId("ocr-qr-results").hidden = false;
+          });
+        }
         index += 1;
       }
       byId("ocr-result").value = combined;
+      const confidences = ocrWordEvidence.map((word) => word.confidence).filter(Number.isFinite);
+      if (confidences.length) byId("ocr-confidence-summary").textContent = "Mean recognized-word confidence: " + Math.round(confidences.reduce((sum, value) => sum + value, 0) / confidences.length) + "% (reported by Tesseract.js).";
       if (!combined.trim()) message(byId("ocr-message"), "No text was recognized. Try a sharper, brighter image.", true);
       else message(byId("ocr-message"), "Text extracted locally. Review it; nothing has been saved.", false);
       byId("ocr-progress").value = 100; byId("ocr-copy").disabled = !combined.trim();
@@ -735,19 +952,22 @@
     const raw = byId("ocr-result").value.trim(); if (!raw) return;
     byId("ocr-scanner-dialog").close(); prefillContactFromOcr(raw);
   });
+  byId("contact-scan-rescan").addEventListener("click", () => {
+    byId("contact-editor-dialog").close(); byId("ocr-scanner-dialog").showModal();
+  });
   byId("duplicate-view").addEventListener("click", () => finishDuplicateChoice("view"));
   byId("duplicate-update").addEventListener("click", () => finishDuplicateChoice("update"));
   byId("duplicate-separate").addEventListener("click", () => finishDuplicateChoice("separate"));
   byId("duplicate-cancel").addEventListener("click", () => finishDuplicateChoice("cancel"));
   byId("contact-duplicate-dialog").addEventListener("cancel", (event) => { event.preventDefault(); finishDuplicateChoice("cancel"); });
-  byId("contact-editor-close").addEventListener("click", () => byId("contact-editor-dialog").close());
+  byId("contact-editor-close").addEventListener("click", () => { byId("contact-editor-dialog").close(); clearOcrSession(); });
   byId("contact-photo").addEventListener("change", async (event) => {
     const file = event.target.files && event.target.files[0]; if (!file) return;
     try { contactPhotoData = await compressProfilePicture(file); renderContactPhoto(); message(byId("contact-form-message"), "Photo ready. Save to store it.", false); }
     catch (error) { event.target.value = ""; message(byId("contact-form-message"), error.message, true); }
   });
   byId("contact-photo-remove").addEventListener("click", () => { contactPhotoData = null; byId("contact-photo").value = ""; renderContactPhoto(); });
-  byId("contact-editor-cancel").addEventListener("click", () => byId("contact-editor-dialog").close());
+  byId("contact-editor-cancel").addEventListener("click", () => { byId("contact-editor-dialog").close(); clearOcrSession(); });
   byId("contact-details-close").addEventListener("click", () => byId("contact-details-dialog").close());
   byId("contact-editor-form").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -816,7 +1036,7 @@
       const result = await request;
       if (result.error) throw result.error;
       if (!result.data) throw new Error("You don’t have permission to update this contact.");
-      byId("contact-editor-dialog").close(); await loadContacts();
+      byId("contact-editor-dialog").close(); clearOcrSession(); await loadContacts();
       message(byId("workspace-message"), id ? "Contact updated." : "Contact added.", false);
     } catch (error) { message(byId("contact-form-message"), error.message || "Could not save the contact.", true); }
     finally { save.disabled = false; }
